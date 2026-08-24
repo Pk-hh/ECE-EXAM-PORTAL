@@ -69,20 +69,20 @@
     }
 
     function generatePaperByID(paperId) {
-        // PRIORITY 0: Check custom/dynamic papers from Firebase/localStorage
+        // PRIORITY 0: Check if marked as deleted first
+        try {
+            const deleted = JSON.parse(localStorage.getItem("jee_deleted_papers") || "[]").map(Number);
+            if (deleted.includes(Number(paperId))) {
+                return null;
+            }
+        } catch(e) {}
+
+        // PRIORITY 1: Check custom/dynamic papers from Firebase/localStorage
         try {
             const customPapers = JSON.parse(localStorage.getItem("jee_custom_papers") || "[]");
             const custom = customPapers.find(p => String(p.id) === String(paperId));
             if (custom && custom.sections && custom.sections.length > 0) {
                 return custom;
-            }
-        } catch(e) {}
-
-        // Check if marked as deleted
-        try {
-            const deleted = JSON.parse(localStorage.getItem("jee_deleted_papers") || "[]").map(Number);
-            if (deleted.includes(Number(paperId))) {
-                return { id: paperId, title: `Mock Paper ${paperId} (Deleted)`, durationMinutes: 180, sections: [] };
             }
         } catch(e) {}
 
@@ -2714,6 +2714,7 @@ JEE2026-003\tAmit Verma\t1\tBatch-B\tamit@example.com`;
         bootstrapApp();
     }
 })();
+
 
 
 

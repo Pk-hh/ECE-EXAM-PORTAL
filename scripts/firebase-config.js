@@ -147,18 +147,28 @@ const FirebaseService = (function() {
         // PAPERS CRUD
         // -------------------------------------------------------
         getPapers: async function() {
+            const deletedIds = getDeletedPapers();
             if (this.isOnline()) {
                 try {
                     const snap = await db.collection("papers").get();
                     const papers = [];
-                    snap.forEach(doc => papers.push({ id: doc.id, ...doc.data() }));
+                    snap.forEach(doc => {
+                        if (!deletedIds.includes(Number(doc.id))) {
+                            papers.push({ id: doc.id, ...doc.data() });
+                        } else {
+                            try { db.collection("papers").doc(doc.id).delete(); } catch(e) {}
+                        }
+                    });
                     papers.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
-                    if (papers.length > 0) return papers;
+                    return papers;
                 } catch(e) {
                     console.warn("Firestore getPapers error, falling back to local:", e.message);
                 }
             }
-            try { return JSON.parse(localStorage.getItem(STORAGE_KEY_PAPERS) || "[]"); }
+            try { 
+                const local = JSON.parse(localStorage.getItem(STORAGE_KEY_PAPERS) || "[]"); 
+                return local.filter(p => !deletedIds.includes(Number(p.id)));
+            }
             catch(e) { return []; }
         },
 
@@ -470,3 +480,4 @@ const FirebaseService = (function() {
         }
     };
 })();
+
