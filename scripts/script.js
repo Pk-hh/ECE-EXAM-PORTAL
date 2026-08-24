@@ -2704,14 +2704,9 @@ JEE2026-003\tAmit Verma\t1\tBatch-B\tamit@example.com`;
         updateFirebaseStatusBadges();
         alert(res.message);
     }
-
     async function seedDefaultPapersToFirebase() {
         alert('Seed feature disabled as built-in mock data has been removed.');
     }
-        alert(`Successfully synced ${count} papers to backend!`);
-        renderAdminPapers();
-    }
-
     // Boot application when DOM is ready
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', bootstrapApp);
