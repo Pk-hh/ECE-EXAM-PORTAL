@@ -51,29 +51,26 @@
     <!-- ══════════════════════════════════════════════
          ADMIN LOGIN GATE
     ══════════════════════════════════════════════ -->
-    <div id="screen-admin-login" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#060b16]">
-        <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] h-[340px] bg-gradient-to-b from-cyan-500/20 via-blue-600/12 to-transparent blur-3xl pointer-events-none rounded-full"></div>
-
-        <div class="gate-card-glow rounded-3xl p-7 max-w-sm w-full shadow-2xl animate-scale-in text-white relative z-10 overflow-hidden">
-            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500"></div>
+    <div id="screen-admin-login" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b1220]">
+        <div class="gate-card-glow rounded-xl p-7 max-w-sm w-full animate-scale-in text-white">
             <div class="flex items-center justify-center gap-3 mb-4">
-                <div class="w-14 h-14 bg-white/95 rounded-2xl p-1.5 shadow-lg border border-white/20 flex items-center justify-center">
+                <div class="w-12 h-12 bg-white rounded-lg p-1 border border-slate-300 flex items-center justify-center">
                     <img src="assets/college-logo.png" alt="College Logo" class="w-full h-full object-contain">
                 </div>
-                <div class="w-14 h-14 bg-white/95 rounded-2xl p-1.5 shadow-lg border border-white/20 flex items-center justify-center">
+                <div class="w-12 h-12 bg-white rounded-lg p-1 border border-slate-300 flex items-center justify-center">
                     <img src="assets/club-logo.png" alt="Brisance Club Logo" class="w-full h-full object-contain">
                 </div>
             </div>
-            <h1 class="text-xl font-black text-center mb-1">Brisance Exam Admin</h1>
+            <h1 class="text-xl font-bold text-center mb-1">Brisance Exam Admin</h1>
             <p class="text-slate-400 text-xs text-center mb-6">Enter your administrator passcode to manage papers, students, and results.</p>
 
             <form id="form-admin-auth" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">Admin Passcode</label>
-                    <input type="password" id="admin-auth-pass" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm text-white outline-none focus:border-blue-500 font-mono tracking-widest text-center" placeholder="••••••••" required autofocus>
+                    <label class="block text-xs font-bold text-slate-300 uppercase mb-1.5">Admin Passcode</label>
+                    <input type="password" id="admin-auth-pass" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-sm text-white outline-none focus:border-blue-500 font-mono tracking-widest text-center" placeholder="••••••••" required autofocus>
                 </div>
-                <div id="admin-auth-error" class="hidden p-2.5 rounded-xl bg-red-950/60 border border-red-800/60 text-red-300 text-xs text-center"></div>
-                <button type="submit" class="w-full py-3 text-xs font-bold text-white bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:via-blue-500 hover:to-indigo-500 rounded-xl transition shadow-lg shadow-cyan-500/25">
+                <div id="admin-auth-error" class="hidden p-2.5 rounded-lg bg-red-950/60 border border-red-800/60 text-red-300 text-xs text-center"></div>
+                <button type="submit" class="w-full py-3 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition">
                     <i class="fas fa-sign-in-alt mr-1.5"></i> Unlock Admin Console
                 </button>
             </form>
@@ -92,13 +89,13 @@
     ══════════════════════════════════════════════ -->
     <div id="screen-admin" class="hidden absolute inset-0 z-50 flex flex-col w-full h-full">
         <!-- Admin Top Navigation -->
-        <header class="bg-[#091122]/95 backdrop-blur-md border-b border-cyan-500/15 px-5 py-3 flex items-center justify-between shrink-0 shadow-lg">
+        <header class="bg-slate-900 border-b border-slate-800 px-5 py-3 flex items-center justify-between shrink-0 shadow-sm">
             <div class="flex items-center gap-3">
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <div class="w-10 h-10 bg-white/95 rounded-xl p-1 shadow-md border border-white/20 flex items-center justify-center">
+                    <div class="w-10 h-10 bg-white rounded-lg p-1 border border-slate-300 flex items-center justify-center">
                         <img src="assets/college-logo.png" alt="College Logo" class="w-full h-full object-contain">
                     </div>
-                    <div class="w-10 h-10 bg-white/95 rounded-xl p-1 shadow-md border border-white/20 flex items-center justify-center">
+                    <div class="w-10 h-10 bg-white rounded-lg p-1 border border-slate-300 flex items-center justify-center">
                         <img src="assets/club-logo.png" alt="Brisance Club Logo" class="w-full h-full object-contain">
                     </div>
                 </div>
@@ -418,7 +415,7 @@
                         <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
                             <div>
                                 <h3 class="font-bold text-white text-sm">Firebase Connection Status</h3>
-                                <p class="text-xs text-slate-400 mt-0.5" id="fb-status-desc">Currently running with smart local storage fallback.</p>
+                                <p class="text-xs text-slate-400 mt-0.5" id="fb-status-desc">Currently running in local browser storage mode.</p>
                             </div>
                             <span id="fb-live-pill" class="badge-offline px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-current"></span> Offline / Local

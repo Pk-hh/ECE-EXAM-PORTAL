@@ -1,6 +1,6 @@
 /**
  * Firebase Integration & Data Service Layer
- * Supports Firestore dynamic backend with smart local fallback.
+ * Supports Firestore backend with localStorage fallback.
  * Includes: Papers, Submissions, Violations, Student Access Whitelist, and Timing.
  */
 

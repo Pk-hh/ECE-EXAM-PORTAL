@@ -381,7 +381,7 @@
                 livePill.className = "badge-offline px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5";
                 livePill.innerHTML = '<span class="w-2 h-2 rounded-full bg-current"></span> Offline / Local Fallback';
             }
-            if (desc) desc.innerText = "Running with localStorage fallback. Enter your Firebase project keys below to connect.";
+            if (desc) desc.innerText = "Running in local browser storage mode. Enter your Firebase project keys below to connect.";
         }
     }
 
