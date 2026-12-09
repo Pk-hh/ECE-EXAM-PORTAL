@@ -160,6 +160,7 @@ const FirebaseService = (function() {
                         }
                     });
                     papers.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+                    try { localStorage.setItem(STORAGE_KEY_PAPERS, JSON.stringify(papers)); } catch(e) {}
                     return papers;
                 } catch(e) {
                     console.warn("Firestore getPapers error, falling back to local:", e.message);
@@ -410,6 +411,45 @@ const FirebaseService = (function() {
             return true;
         },
 
+        clearStudents: async function() {
+            try { localStorage.removeItem(STORAGE_KEY_STUDENTS); } catch(e) {}
+            if (this.isOnline()) {
+                try {
+                    const snap = await db.collection("students").limit(500).get();
+                    const batch = db.batch();
+                    snap.docs.forEach(d => batch.delete(d.ref));
+                    await batch.commit();
+                } catch(e) { console.warn("Firestore clearStudents error:", e.message); }
+            }
+            return true;
+        },
+
+        verifyCandidateId: async function(candidateId) {
+            const cleanId = String(candidateId || "").trim().toUpperCase();
+            if (!cleanId || cleanId.length < 3 || cleanId === "JEEPREMIUM" || cleanId === "ADMIN" || cleanId === "ADMIN123") {
+                return { verified: false, reason: "Please enter a valid Student Roll Number / Candidate ID." };
+            }
+
+            const students = await this.getStudents();
+            if (students.length > 0) {
+                const matched = students.find(s => String(s.candidateId).trim().toUpperCase() === cleanId);
+                if (!matched) {
+                    return {
+                        verified: false,
+                        reason: `Roll Number "${cleanId}" is not registered in the authorized student whitelist. Please contact your ECE coordinator.`
+                    };
+                }
+                return { verified: true, student: matched, whitelistEnforced: true };
+            }
+
+            // No whitelist configured yet: allow Roll No identification for public/PIN papers
+            return {
+                verified: true,
+                student: { candidateId: cleanId, name: cleanId, allowedPapers: "ALL", batch: "ECE" },
+                whitelistEnforced: false
+            };
+        },
+
         isCandidateAuthorizedForPaper: async function(candidateId, paper) {
             if (!paper) return { authorized: true };
 
@@ -454,8 +494,9 @@ const FirebaseService = (function() {
         },
 
         loginAdmin: function(passcode) {
-            const savedPin = localStorage.getItem("jee_admin_pin") || "admin123";
-            if (passcode === savedPin || passcode === "admin123") {
+            const customPin = localStorage.getItem("jee_admin_pin");
+            const expectedPin = customPin || "admin123";
+            if (passcode === expectedPin) {
                 sessionStorage.setItem(ADMIN_PASS_KEY, "true");
                 return true;
             }

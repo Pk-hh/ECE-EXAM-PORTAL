@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>JEE Mains 2026 — Mock Exam Platform</title>
+    <title>GIITS ECE Portal — Examination Platform</title>
 
     <!-- Security: Content Security Policy -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; connect-src 'self' https: wss:; img-src 'self' data: https:;">
@@ -19,9 +19,6 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
-
-    <!-- SheetJS (Excel .xlsx / .xls Parser) -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
     <!-- Firebase SDK (Compat) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -39,7 +36,7 @@
                         mono: ['JetBrains Mono', 'monospace']
                     },
                     colors: {
-                        jee: {
+                        ece: {
                             green:  '#22c55e',
                             red:    '#ef4444',
                             gray:   '#e5e7eb',
@@ -66,7 +63,7 @@
 <div id="app-root">
 
     <!-- ══════════════════════════════════════════════
-         SCREEN 1: PAPER SELECTION (STUDENT HOME)
+         SCREEN 1: STUDENT HOME & VERIFICATION
     ══════════════════════════════════════════════ -->
     <div id="screen-setup" class="absolute inset-0 z-50 flex flex-col items-center justify-start overflow-y-auto custom-scroll w-full h-full text-slate-100 select-none">
 
@@ -74,40 +71,40 @@
         <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[750px] h-[360px] bg-gradient-to-b from-blue-600/15 via-indigo-600/10 to-transparent blur-3xl pointer-events-none rounded-full"></div>
         <div class="fixed top-1/3 right-10 w-[400px] h-[400px] bg-purple-600/5 blur-3xl pointer-events-none rounded-full"></div>
 
-        <!-- Sticky Top Navigation Bar -->
+        <!-- Sticky Top Navigation Bar (Student Only) -->
         <header class="w-full max-w-7xl mx-auto px-4 md:px-8 pt-5 pb-3 flex items-center justify-between gap-3 shrink-0 relative z-20">
             <!-- Brand -->
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 p-0.5 shadow-lg shadow-blue-500/25 flex items-center justify-center">
                     <div class="w-full h-full bg-slate-950/40 rounded-[10px] flex items-center justify-center backdrop-blur-xs">
-                        <i class="fas fa-graduation-cap text-blue-300 text-lg"></i>
+                        <i class="fas fa-microchip text-blue-300 text-lg"></i>
                     </div>
                 </div>
                 <div>
                     <h1 class="text-base md:text-lg font-black tracking-tight text-white flex items-center gap-2">
                         GIITS <span class="text-xs px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-400 border border-blue-500/20 font-bold uppercase tracking-wider">ECE PORTAL</span>
                     </h1>
-                    <p class="text-[11px] text-slate-400 font-medium">Standardized Examination Platform</p>
+                    <p class="text-[11px] text-slate-400 font-medium">Electronics &amp; Communication Engineering Examinations</p>
                 </div>
             </div>
 
-            <!-- Action Controls -->
+            <!-- Student Action Controls -->
             <div class="flex items-center gap-2 flex-wrap justify-end">
-                <button id="btn-candidate-badge" class="inline-flex items-center gap-2 bg-slate-850/90 border border-slate-750 hover:border-blue-500/50 hover:bg-slate-800 text-slate-200 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm backdrop-blur-md cursor-pointer group">
+                <button id="btn-candidate-badge" class="hidden inline-flex items-center gap-2 bg-slate-900/90 border border-slate-700 hover:border-blue-500/50 hover:bg-slate-800 text-slate-200 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm backdrop-blur-md cursor-pointer group">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/80 animate-pulse"></span>
-                    <span class="text-slate-400 font-medium">ID:</span>
-                    <span id="display-candidate-id" class="text-blue-300 font-mono font-bold group-hover:text-blue-200">JEEPREMIUM</span>
-                    <i class="fas fa-pencil-alt text-[10px] text-slate-500 group-hover:text-slate-300 transition-colors"></i>
+                    <span class="text-slate-400 font-medium">Roll No:</span>
+                    <span id="display-candidate-id" class="text-blue-300 font-mono font-bold group-hover:text-blue-200">—</span>
+                    <i class="fas fa-exchange-alt text-[10px] text-slate-500 group-hover:text-slate-300 transition-colors"></i>
                 </button>
 
-                <button id="btn-go-fullscreen" class="inline-flex items-center gap-1.5 bg-slate-850/90 border border-slate-750 hover:border-slate-600 hover:bg-slate-800 text-slate-300 hover:text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm backdrop-blur-md">
+                <button id="btn-candidate-logout" class="hidden inline-flex items-center gap-1.5 bg-slate-900/90 border border-slate-700 hover:border-red-500/50 hover:bg-red-950/40 text-slate-300 hover:text-red-300 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm backdrop-blur-md" title="Sign out Roll No">
+                    <i class="fas fa-sign-out-alt text-[11px]"></i>
+                    <span class="hidden sm:inline">Sign Out</span>
+                </button>
+
+                <button id="btn-go-fullscreen" class="inline-flex items-center gap-1.5 bg-slate-900/90 border border-slate-700 hover:border-slate-600 hover:bg-slate-800 text-slate-300 hover:text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm backdrop-blur-md">
                     <i class="fas fa-expand text-blue-400 text-[11px]"></i>
                     <span class="hidden sm:inline">Fullscreen</span>
-                </button>
-
-                <button id="btn-open-admin" class="inline-flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 shadow-md shadow-blue-600/25">
-                    <i class="fas fa-shield-alt text-blue-200 text-xs"></i>
-                    <span>Admin</span>
                 </button>
 
                 <div id="resume-alert" class="hidden inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/35 hover:bg-emerald-500/25 text-emerald-300 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer shadow-sm shadow-emerald-500/15 backdrop-blur-md">
@@ -127,48 +124,82 @@
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 relative z-10">
                     <div class="max-w-2xl">
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold mb-3">
-                            <i class="fas fa-bolt text-[10px]"></i> Active Mock Series 2026
+                            <i class="fas fa-bolt text-[10px]"></i> ECE Assessment Series 2026
                         </div>
                         <h2 class="text-2xl md:text-4xl font-black text-white tracking-tight leading-tight mb-2">
-                            Advanced Mock Test Portal
+                            ECE Student Examination Portal
                         </h2>
                         <p class="text-slate-400 text-xs md:text-sm font-normal leading-relaxed">
-                            Simulate national-level testing conditions with live pacing analytics, strict anti-cheating proctoring, KaTeX mathematical typesetting, and instant diagnostics.
+                            Departmental online assessment environment with live question pacing analytics, strict anti-cheating proctoring, technical formula rendering, and instant score diagnostics.
                         </p>
                     </div>
 
                     <!-- Meta specs strip -->
                     <div class="grid grid-cols-3 gap-2.5 sm:gap-4 shrink-0 bg-slate-950/60 border border-slate-800/80 p-3 sm:p-4 rounded-2xl">
                         <div class="text-center px-2">
-                            <div class="text-lg md:text-xl font-black text-blue-400 font-mono"></div>
-                            <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-0.5"></div>
+                            <div id="meta-papers-count" class="text-lg md:text-xl font-black text-blue-400 font-mono">—</div>
+                            <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-0.5">Assigned Exams</div>
                         </div>
                         <div class="text-center px-2 border-x border-slate-800">
-                            <div class="text-lg md:text-xl font-black text-indigo-400 font-mono"></div>
-                            <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-0.5"></div>
+                            <div id="meta-student-status" class="text-lg md:text-xl font-black text-amber-400 font-mono">Verify</div>
+                            <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-0.5">Student ID</div>
                         </div>
                         <div class="text-center px-2">
-                            <div class="text-lg md:text-xl font-black text-emerald-400 font-mono"></div>
-                            <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-0.5"></div>
+                            <div class="text-lg md:text-xl font-black text-emerald-400 font-mono">Strict</div>
+                            <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-0.5">Proctoring</div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Section Title & Grid -->
+        <!-- Main Workspace: Verification Gate OR Available Papers -->
         <main class="w-full max-w-7xl mx-auto px-4 md:px-8 pb-16 relative z-10">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                    <i class="fas fa-layer-group text-blue-400"></i> Available Mock Papers
-                </h3>
-                <span class="text-[11px] text-slate-500 font-medium">Click any paper to begin instructions</span>
+
+            <!-- Gate: Student Roll No Verification (Shown before exams are revealed) -->
+            <div id="student-auth-gate" class="max-w-md mx-auto mt-4">
+                <div class="bg-slate-900/85 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-2xl backdrop-blur-xl">
+                    <div class="w-14 h-14 bg-blue-500/15 border border-blue-500/30 text-blue-400 rounded-2xl flex items-center justify-center mb-4 mx-auto shadow-lg shadow-blue-500/10">
+                        <i class="fas fa-id-card text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-black text-white text-center mb-1">Student Verification</h3>
+                    <p class="text-slate-400 text-xs text-center mb-6 leading-relaxed">
+                        Enter your authorized Roll Number / Candidate ID to unlock your assigned ECE examinations.
+                    </p>
+
+                    <form id="form-gate-candidate-id" class="space-y-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Roll Number / Candidate ID</label>
+                            <input type="text" id="gate-input-candidate-id" class="w-full bg-slate-950/90 border border-slate-700 rounded-xl p-3.5 text-sm text-white outline-none focus:border-blue-500 font-mono tracking-wider text-center uppercase" placeholder="e.g. 22ECE001" required autocomplete="off">
+                        </div>
+
+                        <div id="gate-auth-error" class="hidden p-3 rounded-xl bg-red-950/60 border border-red-800/60 text-red-300 text-xs text-center font-medium"></div>
+
+                        <button type="submit" id="btn-gate-verify" class="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl text-sm shadow-lg shadow-blue-600/25 transition-all">
+                            <i class="fas fa-unlock-alt mr-2"></i>Verify &amp; View Exams
+                        </button>
+                    </form>
+                </div>
             </div>
 
-            <!-- Paper Grid (injected by JS) -->
-            <div id="paper-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5 w-full">
-                <!-- Injected via JS -->
+            <!-- Verified Student Papers Section -->
+            <div id="student-papers-section" class="hidden">
+                <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                            <i class="fas fa-layer-group text-blue-400"></i> Available ECE Mock Papers
+                        </h3>
+                        <p id="verified-student-greeting" class="text-xs text-slate-400 mt-1"></p>
+                    </div>
+                    <span class="text-[11px] text-slate-500 font-medium">Click any paper to view instructions</span>
+                </div>
+
+                <!-- Paper Grid (injected by JS) -->
+                <div id="paper-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5 w-full">
+                    <!-- Injected via JS -->
+                </div>
             </div>
+
         </main>
     </div>
 
@@ -210,8 +241,8 @@
             <div class="grid grid-cols-2 gap-3 mb-6">
                 <div class="bg-gray-50 rounded-xl p-3 border border-gray-100">
                     <div class="text-[10px] text-gray-400 uppercase font-semibold mb-1">Total Questions</div>
-                    <div class="text-xl font-black text-gray-800" id="inst-total-q">90</div>
-                    <div class="text-xs text-gray-500" id="inst-q-breakdown">30 per subject</div>
+                    <div class="text-xl font-black text-gray-800" id="inst-total-q">0</div>
+                    <div class="text-xs text-gray-500" id="inst-q-breakdown">—</div>
                 </div>
                 <div class="bg-gray-50 rounded-xl p-3 border border-gray-100">
                     <div class="text-[10px] text-gray-400 uppercase font-semibold mb-1">Duration</div>
@@ -287,15 +318,15 @@
                 <!-- Logo -->
                 <div class="flex items-center gap-2">
                     <div class="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center shrink-0">
-                        <i class="fas fa-graduation-cap text-white text-xs"></i>
+                        <i class="fas fa-microchip text-white text-xs"></i>
                     </div>
                     <div class="font-black text-sm md:text-base tracking-wide whitespace-nowrap">
-                        <span class="text-blue-400">JEE</span> Mock
+                        <span class="text-blue-400">GIITS</span> ECE
                     </div>
                 </div>
 
                 <div class="hidden md:block h-5 w-px bg-slate-600/50"></div>
-                <div id="exam-name-display" class="hidden md:block text-xs text-slate-400 truncate max-w-[180px] font-medium">Paper 1</div>
+                <div id="exam-name-display" class="hidden md:block text-xs text-slate-400 truncate max-w-[180px] font-medium">ECE Exam</div>
 
                 <!-- Live indicator -->
                 <div class="flex items-center gap-1.5 bg-red-900/40 border border-red-500/30 px-2 py-1 rounded-full text-[10px] text-red-300">
@@ -379,11 +410,11 @@
                     </div>
                     <div class="flex items-center gap-3 text-xs md:text-sm font-semibold">
                         <div class="flex items-center gap-1 text-green-600">
-                            <i class="fas fa-plus text-[10px]"></i><span>4</span>
+                            <i class="fas fa-plus text-[10px]"></i><span id="q-header-pos">4</span>
                         </div>
                         <div class="h-3 w-px bg-gray-200"></div>
                         <div class="flex items-center gap-1 text-red-500">
-                            <i class="fas fa-minus text-[10px]"></i><span>1</span>
+                            <i class="fas fa-minus text-[10px]"></i><span id="q-header-neg">1</span>
                         </div>
                     </div>
                 </div>
@@ -434,12 +465,12 @@
 
                 <!-- Candidate info -->
                 <div class="p-3 md:p-4 border-b border-gray-100 bg-gradient-to-r from-slate-50 to-blue-50/30 flex items-center gap-3 shrink-0">
-                    <div class="h-9 w-9 md:h-10 md:w-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-black text-sm shadow-md shadow-blue-500/25">
-                        U
+                    <div id="exam-candidate-avatar" class="h-9 w-9 md:h-10 md:w-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-black text-sm shadow-md shadow-blue-500/25">
+                        S
                     </div>
                     <div class="flex-1 min-w-0">
-                        <div class="text-xs md:text-sm font-bold text-gray-900">Candidate</div>
-                        <div class="text-[10px] text-gray-400 font-medium">ID: JEEPREMIUM</div>
+                        <div id="exam-candidate-name" class="text-xs md:text-sm font-bold text-gray-900 truncate">Candidate</div>
+                        <div id="exam-candidate-id-display" class="text-[10px] text-gray-400 font-medium font-mono truncate">Roll No: —</div>
                     </div>
                     <button id="btn-close-palette" class="ml-auto md:hidden w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition">
                         <i class="fas fa-times text-sm"></i>
@@ -471,7 +502,7 @@
                 <!-- Palette grid -->
                 <div class="flex-1 overflow-y-auto custom-scroll p-3 md:p-4 bg-slate-50/50">
                     <div class="flex items-center justify-between mb-2">
-                        <h3 class="font-bold text-gray-700 text-xs uppercase tracking-wide" id="palette-section-title">Physics</h3>
+                        <h3 class="font-bold text-gray-700 text-xs uppercase tracking-wide" id="palette-section-title">Section</h3>
                         <span id="palette-stats" class="text-[10px] text-gray-400 font-medium"></span>
                     </div>
                     <div id="question-grid" class="palette-grid"></div>
@@ -500,7 +531,7 @@
                     <i class="fas fa-chart-bar text-white text-2xl"></i>
                 </div>
                 <h2 class="text-2xl md:text-4xl font-black text-gray-900 mb-2">Exam Results</h2>
-                <p class="text-gray-500 text-sm" id="result-paper-title">JEE Mock Test</p>
+                <p class="text-gray-500 text-sm" id="result-paper-title">GIITS ECE Mock Test</p>
             </div>
 
             <!-- Score cards -->
@@ -508,7 +539,7 @@
                 <div class="result-stat-card result-stat-score bg-white border border-blue-100 shadow-sm shadow-blue-500/10">
                     <div class="text-xs text-gray-400 font-bold uppercase tracking-wide mb-3">Total Score</div>
                     <div class="text-4xl md:text-5xl font-black text-blue-600 mb-1" id="res-score">0</div>
-                    <div class="text-xs text-gray-400">out of <span class="font-bold text-gray-600" id="res-max-score">300</span></div>
+                    <div class="text-xs text-gray-400">out of <span class="font-bold text-gray-600" id="res-max-score">100</span></div>
                     <div class="mt-3 w-full bg-blue-100 rounded-full h-1.5 overflow-hidden">
                         <div id="score-bar" class="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-1000" style="width:0%"></div>
                     </div>
@@ -516,12 +547,12 @@
                 <div class="result-stat-card result-stat-correct bg-white border border-green-100 shadow-sm">
                     <div class="text-xs text-gray-400 font-bold uppercase tracking-wide mb-3">Correct</div>
                     <div class="text-4xl md:text-5xl font-black text-green-600 mb-1" id="res-correct">0</div>
-                    <div class="text-xs text-green-500 font-medium">+4 marks each</div>
+                    <div class="text-xs text-green-500 font-medium" id="res-correct-sub">Correct responses</div>
                 </div>
                 <div class="result-stat-card result-stat-wrong bg-white border border-red-100 shadow-sm">
                     <div class="text-xs text-gray-400 font-bold uppercase tracking-wide mb-3">Incorrect</div>
                     <div class="text-4xl md:text-5xl font-black text-red-500 mb-1" id="res-wrong">0</div>
-                    <div class="text-xs text-red-400 font-medium">−1 mark each</div>
+                    <div class="text-xs text-red-400 font-medium" id="res-wrong-sub">Negative marking applied</div>
                 </div>
             </div>
 
@@ -560,403 +591,29 @@
 
 
     <!-- ══════════════════════════════════════════════
-         SCREEN 5: ADMIN DASHBOARD
-    ══════════════════════════════════════════════ -->
-    <div id="screen-admin" class="hidden absolute inset-0 z-50 flex flex-col w-full h-full">
-        <!-- Admin Top Navigation -->
-        <header class="bg-slate-900 border-b border-slate-800 px-5 py-3 flex items-center justify-between shrink-0 shadow-md">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl flex items-center justify-center shadow-md shadow-indigo-500/20">
-                    <i class="fas fa-shield-alt text-white text-sm"></i>
-                </div>
-                <div>
-                    <h1 class="text-white font-black text-base flex items-center gap-2">
-                        JEE Platform <span class="bg-indigo-500/20 text-indigo-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-500/30">ADMIN</span>
-                    </h1>
-                    <div class="flex items-center gap-2 mt-0.5">
-                        <span id="admin-fb-badge" class="badge-offline text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-current"></span> <span id="admin-fb-status">Local Fallback</span>
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2 md:gap-3">
-
-                <button id="btn-admin-exit" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition shadow-md shadow-blue-500/20">
-                    <i class="fas fa-desktop"></i> Student View
-                </button>
-                <button id="btn-admin-logout" class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition" title="Logout Admin">
-                    <i class="fas fa-sign-out-alt text-sm"></i>
-                </button>
-            </div>
-        </header>
-
-        <!-- Admin Workspace Layout (Sidebar + Main Tabs) -->
-        <div class="flex flex-1 overflow-hidden">
-            <!-- Sidebar -->
-            <aside class="w-56 bg-slate-900/90 border-r border-slate-800 p-3 flex flex-col gap-1 shrink-0 overflow-y-auto custom-scroll">
-                <button data-admin-tab="overview" class="admin-sidebar-btn active">
-                    <i class="fas fa-chart-pie w-4 text-blue-400"></i> Overview
-                </button>
-                <button data-admin-tab="papers" class="admin-sidebar-btn">
-                    <i class="fas fa-file-alt w-4 text-indigo-400"></i> Paper Manager
-                </button>
-                <button data-admin-tab="students" class="admin-sidebar-btn">
-                    <i class="fas fa-users-cog w-4 text-pink-400"></i> Student Access
-                </button>
-                <button data-admin-tab="submissions" class="admin-sidebar-btn">
-                    <i class="fas fa-user-graduate w-4 text-emerald-400"></i> Submissions
-                </button>
-                <button data-admin-tab="violations" class="admin-sidebar-btn">
-                    <i class="fas fa-exclamation-triangle w-4 text-amber-400"></i> Security Logs
-                </button>
-                <button data-admin-tab="settings" class="admin-sidebar-btn">
-                    <i class="fas fa-cog w-4 text-slate-400"></i> Firebase & Config
-                </button>
-            </aside>
-
-            <!-- Main Content Area -->
-            <main class="flex-1 overflow-y-auto custom-scroll p-4 md:p-6 bg-slate-950">
-
-                <!-- TAB 1: OVERVIEW -->
-                <div id="admin-view-overview" class="space-y-6">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-xl font-black text-white">Platform Analytics</h2>
-                        <span class="text-xs text-slate-400 font-medium">Real-time Overview</span>
-                    </div>
-
-                    <!-- Metrics Grid -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div class="admin-stat-widget">
-                            <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Total Submissions</div>
-                            <div class="text-3xl font-black text-white" id="stat-total-subs">0</div>
-                            <div class="text-[11px] text-blue-400 mt-2 flex items-center gap-1">
-                                <i class="fas fa-check-double"></i> Completed Exams
-                            </div>
-                        </div>
-
-                        <div class="admin-stat-widget">
-                            <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Average Score</div>
-                            <div class="text-3xl font-black text-emerald-400" id="stat-avg-score">0 <span class="text-sm font-normal text-slate-400">/ 300</span></div>
-                            <div class="text-[11px] text-emerald-400 mt-2 flex items-center gap-1">
-                                <i class="fas fa-chart-line"></i> Overall Performance
-                            </div>
-                        </div>
-
-                        <div class="admin-stat-widget">
-                            <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Active Papers</div>
-                            <div class="text-3xl font-black text-indigo-400" id="stat-total-papers">10</div>
-                            <div class="text-[11px] text-indigo-400 mt-2 flex items-center gap-1">
-                                <i class="fas fa-book"></i> Mock Exam Sets
-                            </div>
-                        </div>
-
-                        <div class="admin-stat-widget">
-                            <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Security Flags</div>
-                            <div class="text-3xl font-black text-amber-400" id="stat-total-vios">0</div>
-                            <div class="text-[11px] text-amber-400 mt-2 flex items-center gap-1">
-                                <i class="fas fa-shield-alt"></i> Proctoring Alerts
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Recent Activity Cards -->
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                        <div class="admin-card p-5">
-                            <h3 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
-                                <i class="fas fa-history text-blue-400"></i> Recent Test Attempts
-                            </h3>
-                            <div id="admin-recent-subs" class="space-y-2.5 text-xs text-slate-400">
-                                <div class="p-3 bg-slate-900/60 rounded-xl text-center text-slate-500">No test submissions yet.</div>
-                            </div>
-                        </div>
-
-                        <div class="admin-card p-5">
-                            <h3 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
-                                <i class="fas fa-bell text-amber-400"></i> Recent Security Incidents
-                            </h3>
-                            <div id="admin-recent-vios" class="space-y-2.5 text-xs text-slate-400">
-                                <div class="p-3 bg-slate-900/60 rounded-xl text-center text-slate-500">No security violations logged.</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 2: PAPERS & QUESTION MANAGER -->
-                <div id="admin-view-papers" class="hidden space-y-6">
-                    <div class="flex items-center justify-between flex-wrap gap-3">
-                        <div>
-                            <h2 class="text-xl font-black text-white">Paper & Question Manager</h2>
-                            <p class="text-xs text-slate-400 mt-0.5">Create papers, edit questions, set per-question time limits & access</p>
-                        </div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <button id="btn-admin-import-sheet" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-750 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-md shadow-emerald-500/20">
-                                <i class="fas fa-file-excel"></i> Import from Excel / Sheets
-                            </button>
-                            <button id="btn-admin-add-paper" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-md shadow-blue-500/20">
-                                <i class="fas fa-plus"></i> New Paper
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Paper Picker for Question Management -->
-                    <div class="admin-card p-4 flex items-center justify-between flex-wrap gap-3">
-                        <div class="flex items-center gap-3">
-                            <label class="text-xs font-bold text-slate-400 uppercase">Select Paper:</label>
-                            <select id="admin-paper-select" class="bg-slate-900 border border-slate-700 text-white text-xs rounded-xl px-3 py-2 outline-none focus:border-blue-500 font-medium"></select>
-                            <span id="admin-paper-access-tag" class="badge-access-public text-[10px] font-bold px-2 py-0.5 rounded-full">PUBLIC</span>
-                        </div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <button id="btn-admin-add-question" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">
-                                <i class="fas fa-plus-circle"></i> Add Question
-                            </button>
-                            <button id="btn-admin-edit-paper" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-3 py-1.5 rounded-xl transition border border-slate-700">
-                                <i class="fas fa-cog"></i> Settings & Access
-                            </button>
-                            <button type="button" id="btn-admin-del-paper" class="inline-flex items-center gap-1.5 bg-red-950/40 hover:bg-red-900/60 text-red-300 text-xs font-semibold px-3 py-1.5 rounded-xl transition border border-red-800/40">
-                                <i class="fas fa-trash-alt"></i> Delete Paper
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Questions List Table -->
-                    <div class="admin-card overflow-hidden">
-                        <div class="p-4 border-b border-slate-800 flex items-center justify-between flex-wrap gap-2">
-                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                                <i class="fas fa-list text-indigo-400"></i> Questions (<span id="admin-question-count">0</span>) &bull; <span class="text-slate-400 text-xs font-normal" id="admin-calc-duration">Est. Duration: 180 min</span>
-                            </h3>
-                            <div class="flex items-center gap-2 text-xs">
-                                <select id="admin-subject-filter" class="bg-slate-900 border border-slate-700 text-slate-300 text-xs rounded-lg px-2 py-1 outline-none">
-                                    <option value="ALL">All Subjects</option>
-                                    <option value="Physics">Physics</option>
-                                    <option value="Chemistry">Chemistry</option>
-                                    <option value="Mathematics">Mathematics</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="overflow-x-auto custom-scroll max-h-[60vh]">
-                            <table class="w-full text-left admin-table">
-                                <thead>
-                                    <tr>
-                                        <th class="w-12">#</th>
-                                        <th class="w-24">Subject</th>
-                                        <th class="w-20">Type</th>
-                                        <th>Question Content</th>
-                                        <th class="w-20">Image</th>
-                                        <th class="w-24">Marks</th>
-                                        <th class="w-24">Target Time</th>
-                                        <th class="w-32">Answer</th>
-                                        <th class="w-24 text-right">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="admin-questions-tbody" class="divide-y divide-slate-800/60"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 3: STUDENT ACCESS WHITELIST -->
-                <div id="admin-view-students" class="hidden space-y-6">
-                    <div class="flex items-center justify-between flex-wrap gap-3">
-                        <div>
-                            <h2 class="text-xl font-black text-white">Student Access Whitelist</h2>
-                            <p class="text-xs text-slate-400 mt-0.5">Control which students and roll numbers are eligible to write specific exams</p>
-                        </div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <button id="btn-admin-import-students" class="inline-flex items-center gap-1.5 bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-md shadow-pink-500/20">
-                                <i class="fas fa-file-excel"></i> Import from Excel / Sheets
-                            </button>
-                            <button id="btn-admin-add-student" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
-                                <i class="fas fa-user-plus"></i> Add Student
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="admin-card overflow-hidden">
-                        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                                <i class="fas fa-users text-pink-400"></i> Authorized Students (<span id="admin-student-count">0</span>)
-                            </h3>
-                            <button id="btn-clear-students" class="text-xs text-red-400 hover:text-red-300">Clear Whitelist</button>
-                        </div>
-                        <div class="overflow-x-auto custom-scroll max-h-[70vh]">
-                            <table class="w-full text-left admin-table">
-                                <thead>
-                                    <tr>
-                                        <th>Candidate ID / Roll No</th>
-                                        <th>Student Name</th>
-                                        <th>Allowed Papers</th>
-                                        <th>Batch / Class</th>
-                                        <th>Contact / Email</th>
-                                        <th class="text-right">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="admin-students-tbody" class="divide-y divide-slate-800/60"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 4: SUBMISSIONS -->
-                <div id="admin-view-submissions" class="hidden space-y-6">
-                    <div class="flex items-center justify-between flex-wrap gap-3">
-                        <div>
-                            <h2 class="text-xl font-black text-white">Student Submissions</h2>
-                            <p class="text-xs text-slate-400 mt-0.5">Inspect, modify scores, and manage completed mock exams</p>
-                        </div>
-                        <button id="btn-export-submissions" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition border border-slate-700">
-                            <i class="fas fa-download text-emerald-400"></i> Export JSON
-                        </button>
-                    </div>
-
-                    <div class="admin-card overflow-hidden">
-                        <div class="overflow-x-auto custom-scroll max-h-[70vh]">
-                            <table class="w-full text-left admin-table">
-                                <thead>
-                                    <tr>
-                                        <th>Candidate ID</th>
-                                        <th>Paper</th>
-                                        <th>Score</th>
-                                        <th>Correct</th>
-                                        <th>Wrong</th>
-                                        <th>Submitted At</th>
-                                        <th class="text-right">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="admin-submissions-tbody" class="divide-y divide-slate-800/60"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 5: SECURITY VIOLATIONS -->
-                <div id="admin-view-violations" class="hidden space-y-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <h2 class="text-xl font-black text-white">Proctoring Security Logs</h2>
-                            <p class="text-xs text-slate-400 mt-0.5">Real-time record of exam rule infringements</p>
-                        </div>
-                        <button id="btn-clear-violations" class="inline-flex items-center gap-1.5 bg-red-950/40 hover:bg-red-900/60 text-red-300 text-xs font-semibold px-3 py-1.5 rounded-xl border border-red-800/50 transition">
-                            <i class="fas fa-trash-alt"></i> Clear Logs
-                        </button>
-                    </div>
-
-                    <div class="admin-card overflow-hidden">
-                        <div class="overflow-x-auto custom-scroll max-h-[70vh]">
-                            <table class="w-full text-left admin-table">
-                                <thead>
-                                    <tr>
-                                        <th>Timestamp</th>
-                                        <th>Candidate ID</th>
-                                        <th>Paper</th>
-                                        <th>Violation Type</th>
-                                        <th>Warnings Count</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="admin-violations-tbody" class="divide-y divide-slate-800/60"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 6: SETTINGS & FIREBASE CONFIG -->
-                <div id="admin-view-settings" class="hidden space-y-6 max-w-3xl">
-                    <div>
-                        <h2 class="text-xl font-black text-white">Firebase & Backend Settings</h2>
-                        <p class="text-xs text-slate-400 mt-0.5">Configure Firestore database connection credentials</p>
-                    </div>
-
-                    <!-- Connection Card -->
-                    <div class="admin-card p-5">
-                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
-                            <div>
-                                <h3 class="font-bold text-white text-sm">Firebase Connection Status</h3>
-                                <p class="text-xs text-slate-400 mt-0.5" id="fb-status-desc">Currently running with smart local storage fallback.</p>
-                            </div>
-                            <span id="fb-live-pill" class="badge-offline px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-current"></span> Offline / Local
-                            </span>
-                        </div>
-
-                        <form id="form-firebase-config" class="space-y-4">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Project ID</label>
-                                    <input type="text" id="fb-cfg-project" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="my-jee-project">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">API Key</label>
-                                    <input type="password" id="fb-cfg-key" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="AIzaSy...">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Auth Domain</label>
-                                    <input type="text" id="fb-cfg-auth" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="project.firebaseapp.com">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Storage Bucket</label>
-                                    <input type="text" id="fb-cfg-bucket" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="project.appspot.com">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Messaging Sender ID</label>
-                                    <input type="text" id="fb-cfg-sender" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="123456789">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">App ID</label>
-                                    <input type="text" id="fb-cfg-app" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="1:12345:web:abc">
-                                </div>
-                            </div>
-
-                            <div class="flex items-center justify-between pt-2">
-                                <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition shadow-md shadow-blue-500/25">
-                                    <i class="fas fa-save mr-1.5"></i> Save & Connect Firebase
-                                </button>
-                                <button type="button" id="btn-admin-reset-local" class="text-xs text-slate-400 hover:text-slate-200">
-                                    Clear & Use Local Storage
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    <!-- Admin Security PIN -->
-                    <div class="admin-card p-5">
-                        <h3 class="font-bold text-white text-sm mb-1">Admin Passcode Settings</h3>
-                        <p class="text-xs text-slate-400 mb-3">Change the security PIN used to log into this admin console (Default: <code class="text-blue-400">admin123</code>)</p>
-                        <div class="flex gap-2 max-w-sm">
-                            <input type="password" id="admin-new-pin" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 flex-1 font-mono" placeholder="New Passcode">
-                            <button id="btn-save-admin-pin" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs rounded-xl border border-slate-700 transition">Update PIN</button>
-                        </div>
-                    </div>
-                </div>
-
-            </main>
-        </div>
-    </div>
-
-
-    <!-- ══════════════════════════════════════════════
-         ADMIN & STUDENT MODALS
+         STUDENT MODALS
     ══════════════════════════════════════════════ -->
 
-    <!-- Candidate ID Prompt / Switcher Modal -->
+    <!-- Candidate ID Switcher Modal -->
     <div id="modal-candidate-id" class="hidden fixed inset-0 z-[95] flex items-center justify-center p-4 modal-backdrop bg-black/80">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-scale-in text-white">
             <div class="w-12 h-12 bg-blue-500/20 text-blue-400 rounded-xl flex items-center justify-center mb-3 mx-auto">
                 <i class="fas fa-id-card text-2xl"></i>
             </div>
-            <h3 class="text-lg font-black text-center mb-1">Candidate Identity</h3>
-            <p class="text-slate-400 text-xs text-center mb-4">Enter your Candidate Roll No / Student ID to verify access & record exam submissions.</p>
+            <h3 class="text-lg font-black text-center mb-1">Switch Candidate ID</h3>
+            <p class="text-slate-400 text-xs text-center mb-4">Enter your authorized Roll Number / Student ID to verify access &amp; record exam submissions.</p>
             <form id="form-candidate-id" class="space-y-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Candidate Roll Number / ID</label>
-                    <input type="text" id="input-candidate-id" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm text-white outline-none focus:border-blue-500 font-mono tracking-wider text-center uppercase" placeholder="e.g. JEE2026-001" required>
+                    <input type="text" id="input-candidate-id" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm text-white outline-none focus:border-blue-500 font-mono tracking-wider text-center uppercase" placeholder="e.g. 22ECE001" required>
                 </div>
+                <div id="modal-candidate-error" class="hidden p-2.5 rounded-xl bg-red-950/60 border border-red-800/60 text-red-300 text-xs text-center"></div>
                 <div class="flex gap-2">
                     <button type="button" id="btn-cancel-candidate-id" class="flex-1 py-2.5 text-xs font-semibold text-slate-400 bg-slate-800 hover:bg-slate-700 rounded-xl transition">
                         Cancel
                     </button>
-                    <button type="submit" class="flex-1 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-lg shadow-blue-500/25">
-                        Save ID
+                    <button type="submit" id="btn-save-candidate-id" class="flex-1 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-lg shadow-blue-500/25">
+                        Verify &amp; Switch
                     </button>
                 </div>
             </form>
@@ -987,496 +644,6 @@
             </form>
         </div>
     </div>
-
-    <!-- Excel, Google Sheets & CSV Paper Import Modal -->
-    <div id="modal-sheet-import" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4 modal-backdrop bg-black/85">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl animate-scale-in text-white overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/80">
-                <div class="flex items-center gap-2">
-                    <i class="fas fa-file-excel text-emerald-400 text-lg"></i>
-                    <h3 class="font-bold text-base">Import Paper from Excel (.xlsx / .xls) / Google Sheets / CSV</h3>
-                </div>
-                <button id="btn-close-sheet-import" class="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition">&times;</button>
-            </div>
-
-            <div class="p-5 overflow-y-auto custom-scroll flex-1 space-y-4">
-                <!-- Template Guide & Actions -->
-                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
-                    <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
-                        <div class="text-xs font-bold text-emerald-400 uppercase tracking-wide flex items-center gap-1.5">
-                            <i class="fas fa-table"></i> Excel & Sheets Column Structure
-                        </div>
-                        <div class="flex gap-2 flex-wrap">
-                            <button id="btn-dl-sheet-template-xlsx" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
-                                <i class="fas fa-file-excel"></i> Download Excel (.xlsx) Template
-                            </button>
-                            <button id="btn-dl-sheet-template" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 transition flex items-center gap-1">
-                                <i class="fas fa-download text-emerald-400"></i> Download CSV
-                            </button>
-                            <button id="btn-copy-sheet-template" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 transition flex items-center gap-1">
-                                <i class="fas fa-copy text-blue-400"></i> Copy Sample
-                            </button>
-                        </div>
-                    </div>
-                    <div class="sheet-template-box mb-2">Subject	Type	Section	Question	OptionA	OptionB	OptionC	OptionD	CorrectAnswer	TimeSeconds	ImageURL	MarksCorrect	MarksNegative
-Physics	MCQ	Section A	If force $F = ma$, what is the dimension of force?	$[MLT^{-2}]$	$[MLT^{-1}]$	$[ML^2T^{-2}]$	$[M^0LT^{-2}]$	$[MLT^{-2}]$	120	https://i.imgur.com/example.png	4	-1
-Physics	NUMERICAL	Section B	Calculate value of $\int_0^2 x^2 dx$ to nearest integer.						3	150		4	-1
-Chemistry	MCQ	Section A	Which of the following has highest electronegativity?	Fluorine	Chlorine	Bromine	Iodine	Fluorine	90		4	-1
-Mathematics	MCQ	Section A	Find roots of $x^2 - 5x + 6 = 0$.	$x=2, 3$	$x=1, 6$	$x=-2, -3$	$x=0, 5$	$x=2, 3$	150		4	-1</div>
-                    <p class="text-[11px] text-slate-400">Upload your completed <strong>Excel file (.xlsx / .xls)</strong> below or copy-paste rows directly from Excel / Google Sheets.</p>
-                </div>
-
-                <!-- Paper Target Details -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Assign to Paper ID</label>
-                        <input type="number" id="sheet-target-paper-id" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono font-bold" value="1" min="1" max="100">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Paper Title</label>
-                        <input type="text" id="sheet-target-title" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500" placeholder="e.g. JEE Mains 2026 Full Test (Imported)">
-                    </div>
-                </div>
-
-                <!-- Option A: Direct Excel File Upload -->
-                <div>
-                    <label class="block text-xs font-bold text-emerald-400 uppercase mb-1 flex items-center gap-1.5">
-                        <i class="fas fa-file-upload"></i> Option 1: Upload Excel (.xlsx / .xls) or CSV File
-                    </label>
-                    <div id="dropzone-paper-excel" class="border-2 border-dashed border-slate-750 hover:border-emerald-500 bg-slate-950/60 hover:bg-slate-900/60 rounded-2xl p-4 text-center cursor-pointer transition-all duration-200">
-                        <input type="file" id="paper-excel-file" accept=".xlsx, .xls, .csv" class="hidden">
-                        <div class="flex flex-col items-center justify-center gap-1.5 pointer-events-none">
-                            <i class="fas fa-cloud-upload-alt text-emerald-400 text-2xl mb-1"></i>
-                            <p class="text-xs font-bold text-slate-200">Click to choose or Drag & Drop Excel file (.xlsx / .xls / .csv)</p>
-                            <p class="text-[11px] text-slate-500" id="paper-file-name-display">Supports Microsoft Excel 2007+, Excel 97-2004, and standard CSV</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Option B: Paste Box -->
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Option 2: Or Paste Raw Cells from Google Sheets / Excel</label>
-                    <textarea id="sheet-paste-area" rows="4" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="Paste copied cells from Google Sheets or Excel here..."></textarea>
-                </div>
-
-                <!-- Parser Status & Preview -->
-                <div id="sheet-parse-status" class="hidden p-3 rounded-xl text-xs font-medium"></div>
-            </div>
-
-            <div class="p-4 border-t border-slate-800 bg-slate-900/90 flex justify-between items-center">
-                <button type="button" id="btn-parse-sheet" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl transition">
-                    <i class="fas fa-sync-alt mr-1"></i> Preview & Validate
-                </button>
-                <div class="flex gap-2">
-                    <button type="button" id="btn-cancel-sheet-import" class="px-4 py-2 text-xs font-semibold text-slate-400 bg-slate-800 hover:bg-slate-700 rounded-xl transition">
-                        Cancel
-                    </button>
-                    <button type="button" id="btn-save-sheet-import" class="px-6 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition shadow-md shadow-emerald-500/25">
-                        <i class="fas fa-cloud-upload-alt mr-1.5"></i> Save Paper to Firestore
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Excel, Google Sheets & CSV Student Whitelist Import Modal -->
-    <div id="modal-student-import" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4 modal-backdrop bg-black/85">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl animate-scale-in text-white overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/80">
-                <div class="flex items-center gap-2">
-                    <i class="fas fa-users text-pink-400 text-lg"></i>
-                    <h3 class="font-bold text-base">Import Students from Excel (.xlsx / .xls) / Google Sheets / CSV</h3>
-                </div>
-                <button id="btn-close-student-import" class="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition">&times;</button>
-            </div>
-
-            <div class="p-5 overflow-y-auto custom-scroll flex-1 space-y-4">
-                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
-                    <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
-                        <div class="text-xs font-bold text-pink-400 uppercase tracking-wide flex items-center gap-1.5">
-                            <i class="fas fa-table"></i> Student Whitelist Column Structure
-                        </div>
-                        <div class="flex gap-2 flex-wrap">
-                            <button id="btn-dl-student-template-xlsx" class="px-3 py-1 bg-pink-600 hover:bg-pink-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
-                                <i class="fas fa-file-excel"></i> Download Excel (.xlsx)
-                            </button>
-                            <button id="btn-copy-student-template" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 transition flex items-center gap-1">
-                                <i class="fas fa-copy text-pink-400"></i> Copy Sample Data
-                            </button>
-                        </div>
-                    </div>
-                    <div class="sheet-template-box mb-2">CandidateID	CandidateName	AllowedPapers	Batch	Email
-JEE2026-001	Rahul Sharma	ALL	Batch-A	rahul@example.com
-JEE2026-002	Priya Patel	1,2,3	Batch-A	priya@example.com
-JEE2026-003	Amit Verma	1	Batch-B	amit@example.com</div>
-                    <p class="text-[11px] text-slate-400">AllowedPapers can be <code>ALL</code> or comma-separated paper numbers (e.g. <code>1,2,3</code>).</p>
-                </div>
-
-                <!-- Option 1: Excel File Upload -->
-                <div>
-                    <label class="block text-xs font-bold text-pink-400 uppercase mb-1 flex items-center gap-1.5">
-                        <i class="fas fa-file-upload"></i> Option 1: Upload Student Excel (.xlsx / .xls / .csv)
-                    </label>
-                    <div id="dropzone-student-excel" class="border-2 border-dashed border-slate-750 hover:border-pink-500 bg-slate-950/60 hover:bg-slate-900/60 rounded-2xl p-4 text-center cursor-pointer transition-all duration-200">
-                        <input type="file" id="student-excel-file" accept=".xlsx, .xls, .csv" class="hidden">
-                        <div class="flex flex-col items-center justify-center gap-1.5 pointer-events-none">
-                            <i class="fas fa-cloud-upload-alt text-pink-400 text-2xl mb-1"></i>
-                            <p class="text-xs font-bold text-slate-200">Click to choose or Drag & Drop Student Excel file</p>
-                            <p class="text-[11px] text-slate-500" id="student-file-name-display">Supports .xlsx, .xls, .csv</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Option 2: Paste Box -->
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Option 2: Or Paste Candidate Cells</label>
-                    <textarea id="student-paste-area" rows="4" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="Paste candidate rows from Excel or Google Sheets..."></textarea>
-                </div>
-
-                <div id="student-parse-status" class="hidden p-3 rounded-xl text-xs font-medium"></div>
-            </div>
-
-            <div class="p-4 border-t border-slate-800 bg-slate-900/90 flex justify-end gap-2">
-                <button type="button" id="btn-cancel-student-import" class="px-4 py-2 text-xs font-semibold text-slate-400 bg-slate-800 hover:bg-slate-700 rounded-xl transition">
-                    Cancel
-                </button>
-                <button type="button" id="btn-save-student-import" class="px-6 py-2 text-xs font-bold text-white bg-pink-600 hover:bg-pink-700 rounded-xl transition shadow-md shadow-pink-500/25">
-                    Save Whitelist to Firestore
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Student Whitelist Editor Modal -->
-    <div id="modal-student-editor" class="hidden fixed inset-0 z-[85] flex items-center justify-center p-4 modal-backdrop bg-black/80">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl animate-scale-in text-white">
-            <h3 class="text-base font-bold mb-4 flex items-center gap-2">
-                <i class="fas fa-user-plus text-pink-400"></i> <span id="st-modal-title">Add Student to Whitelist</span>
-            </h3>
-            <form id="form-student-editor" class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Candidate Roll Number / ID</label>
-                    <input type="text" id="st-candidate-id" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono uppercase" placeholder="e.g. JEE2026-001" required>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Student Name</label>
-                    <input type="text" id="st-name" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500" placeholder="Full Name">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Allowed Papers (ALL or 1,2,3)</label>
-                    <input type="text" id="st-papers" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono" value="ALL" required>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Batch / Class</label>
-                        <input type="text" id="st-batch" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500" placeholder="Batch A">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Email / Phone</label>
-                        <input type="text" id="st-email" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500" placeholder="Optional">
-                    </div>
-                </div>
-                <div class="flex justify-end gap-2 pt-3">
-                    <button type="button" id="btn-cancel-st" class="px-4 py-2 text-xs font-semibold text-slate-400 bg-slate-800 hover:bg-slate-700 rounded-xl transition">
-                        Cancel
-                    </button>
-                    <button type="submit" id="btn-save-single-student" class="px-6 py-2 text-xs font-bold text-white bg-pink-600 hover:bg-pink-700 rounded-xl transition shadow-md shadow-pink-500/25">
-                        Save Student
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Result Editor / Modifier Modal -->
-    <div id="modal-result-editor" class="hidden fixed inset-0 z-[85] flex items-center justify-center p-4 modal-backdrop bg-black/80">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl animate-scale-in text-white">
-            <h3 class="text-base font-bold mb-4 flex items-center gap-2">
-                <i class="fas fa-edit text-blue-400"></i> Modify Exam Result
-            </h3>
-            <form id="form-result-editor" class="space-y-3">
-                <input type="hidden" id="res-edit-id" value="">
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Candidate</label>
-                    <input type="text" id="res-edit-candidate" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-300 font-mono" readonly>
-                </div>
-                <div class="grid grid-cols-3 gap-2">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Total Score</label>
-                        <input type="number" id="res-edit-score" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-emerald-400 outline-none focus:border-blue-500 font-bold font-mono" required>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Correct Qs</label>
-                        <input type="number" id="res-edit-correct" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono" required>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Wrong Qs</label>
-                        <input type="number" id="res-edit-wrong" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono" required>
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Admin Notes / Remarks</label>
-                    <input type="text" id="res-edit-notes" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500" placeholder="e.g. Adjusted after re-evaluation">
-                </div>
-                <div class="flex justify-end gap-2 pt-3">
-                    <button type="button" id="btn-cancel-res-edit" class="px-4 py-2 text-xs font-semibold text-slate-400 bg-slate-800 hover:bg-slate-700 rounded-xl transition">
-                        Cancel
-                    </button>
-                    <button type="submit" class="px-6 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-md shadow-blue-500/25">
-                        Save Result
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Admin Auth Modal -->
-    <div id="modal-admin-auth" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4 modal-backdrop bg-black/75">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-scale-in text-white">
-            <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mb-4 mx-auto shadow-lg shadow-blue-500/30">
-                <i class="fas fa-user-shield text-white text-2xl"></i>
-            </div>
-            <h3 class="text-xl font-black text-center mb-1">Admin Portal Access</h3>
-            <p class="text-slate-400 text-xs text-center mb-5">Enter your passcode to manage exams & view results.</p>
-            <form id="form-admin-auth" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Passcode</label>
-                    <input type="password" id="admin-auth-pass" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm text-white outline-none focus:border-blue-500 font-mono tracking-widest text-center" placeholder="••••••••" required>
-                    <p class="text-[10px] text-slate-500 text-center mt-1.5">Default demo code: <code class="text-blue-400">admin123</code></p>
-                </div>
-                <div class="flex gap-2">
-                    <button type="button" id="btn-cancel-admin-auth" class="flex-1 py-2.5 text-xs font-semibold text-slate-400 bg-slate-800 hover:bg-slate-700 rounded-xl transition">
-                        Cancel
-                    </button>
-                    <button type="submit" class="flex-1 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-lg shadow-blue-500/25">
-                        Login
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Question Editor Modal with Live KaTeX Preview & Target Time -->
-    <div id="modal-question-editor" class="hidden fixed inset-0 z-[85] flex items-center justify-center p-4 modal-backdrop bg-black/80">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl animate-scale-in text-white overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/80">
-                <h3 class="font-bold text-base flex items-center gap-2">
-                    <i class="fas fa-edit text-indigo-400"></i> <span id="qe-modal-title">Edit Question</span>
-                </h3>
-                <button id="btn-close-qe" class="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition">
-                    &times;
-                </button>
-            </div>
-
-            <div class="p-5 overflow-y-auto custom-scroll flex-1 space-y-4">
-                <input type="hidden" id="qe-edit-index" value="-1">
-
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Subject</label>
-                        <select id="qe-subject" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-medium">
-                            <option value="Physics">Physics</option>
-                            <option value="Chemistry">Chemistry</option>
-                            <option value="Mathematics">Mathematics</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Type</label>
-                        <select id="qe-type" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-medium">
-                            <option value="MCQ">MCQ (Single Correct)</option>
-                            <option value="NUMERICAL">Numerical (Integer/Decimal)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Section</label>
-                        <select id="qe-section" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-medium">
-                            <option value="Section A">Section A</option>
-                            <option value="Section B">Section B</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Target Time (Sec)</label>
-                        <input type="number" id="qe-time-sec" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono font-bold" value="120" min="10" max="900">
-                    </div>
-                </div>
-
-                <!-- Marks & Image Row -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-emerald-400 uppercase mb-1"><i class="fas fa-plus-circle mr-1"></i>Correct Marks</label>
-                        <input type="number" id="qe-marks-correct" step="0.5" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-emerald-300 outline-none focus:border-emerald-500 font-mono font-bold" value="4" min="0" max="100" placeholder="e.g. 4">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-red-400 uppercase mb-1"><i class="fas fa-minus-circle mr-1"></i>Negative Marks</label>
-                        <input type="number" id="qe-marks-negative" step="0.5" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-red-300 outline-none focus:border-red-500 font-mono font-bold" value="-1" max="0" placeholder="e.g. -1">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-sky-400 uppercase mb-1"><i class="fas fa-image mr-1"></i>Image URL (optional)</label>
-                        <input type="url" id="qe-image-url" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-sky-300 outline-none focus:border-sky-500 font-mono" placeholder="https://i.imgur.com/example.png">
-                    </div>
-                </div>
-
-                <!-- Image Preview -->
-                <div id="qe-image-preview-wrap" class="hidden">
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Image Preview</label>
-                    <img id="qe-image-preview" src="" alt="Question Image" class="max-h-40 rounded-xl border border-slate-700 object-contain bg-slate-950">
-                </div>
-
-                <!-- Question Text (supports LaTeX & HTML) -->
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <label class="text-xs font-bold text-slate-400 uppercase">Question Content (LaTeX: $x^2$ or \(x^2\))</label>
-                        <span class="text-[10px] text-blue-400">Live KaTeX Supported</span>
-                    </div>
-                    <textarea id="qe-content" rows="3" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="Enter question description. You can use LaTeX math like \(\int_0^1 x dx\) or HTML tags..."></textarea>
-                </div>
-
-                <!-- Live Preview Box -->
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Live Render Preview</label>
-                    <div id="qe-preview-box" class="katex-preview-box text-sm text-slate-200">Type in content above to see live math formatting...</div>
-                </div>
-
-                <!-- Options Editor (for MCQ) -->
-                <div id="qe-options-container" class="space-y-2">
-                    <label class="block text-xs font-bold text-slate-400 uppercase">Options (MCQ)</label>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-400 shrink-0">A</span>
-                            <input type="text" id="qe-opt-0" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500" placeholder="Option A">
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-400 shrink-0">B</span>
-                            <input type="text" id="qe-opt-1" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500" placeholder="Option B">
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-400 shrink-0">C</span>
-                            <input type="text" id="qe-opt-2" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500" placeholder="Option C">
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-400 shrink-0">D</span>
-                            <input type="text" id="qe-opt-3" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500" placeholder="Option D">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Correct Answer -->
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Correct Answer</label>
-                    <input type="text" id="qe-answer" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-bold font-mono" placeholder="For MCQ: enter matching option text exactly. For Numerical: enter the numerical value.">
-                </div>
-            </div>
-
-            <div class="p-4 border-t border-slate-800 bg-slate-900/90 flex justify-end gap-2">
-                <button type="button" id="btn-cancel-qe" class="px-4 py-2 text-xs font-semibold text-slate-400 bg-slate-800 hover:bg-slate-700 rounded-xl transition">
-                    Cancel
-                </button>
-                <button type="button" id="btn-save-qe" class="px-6 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-md shadow-blue-500/25">
-                    Save Question
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Paper Config & Access Control Modal -->
-    <div id="modal-paper-editor" class="hidden fixed inset-0 z-[85] flex items-center justify-center p-4 modal-backdrop bg-black/80">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-lg w-full shadow-2xl animate-scale-in text-white max-h-[92vh] overflow-y-auto custom-scroll">
-            <h3 class="text-base font-bold mb-4 flex items-center gap-2">
-                <i class="fas fa-file-invoice text-blue-400"></i> <span id="pe-modal-title">Paper Settings & Access Control</span>
-            </h3>
-            <form id="form-paper-editor" class="space-y-4">
-                <input type="hidden" id="pe-paper-id" value="">
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Paper Title</label>
-                    <input type="text" id="pe-title" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-medium" placeholder="JEE Mock Paper 1" required>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Duration (Minutes)</label>
-                        <input type="number" id="pe-duration" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono font-bold" value="180" min="10" max="360" required>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Paper Number ID</label>
-                        <input type="number" id="pe-num-id" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-mono font-bold" value="1" min="1" max="100" required>
-                    </div>
-                </div>
-
-                <!-- Default Marking Scheme -->
-                <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
-                    <label class="block text-xs font-bold text-slate-300 uppercase mb-2 flex items-center gap-1.5">
-                        <i class="fas fa-star-half-alt text-amber-400"></i> Default Marking Scheme
-                        <span class="text-[10px] text-slate-500 font-normal ml-1">(applied to all questions without custom marks)</span>
-                    </label>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-[11px] font-bold text-emerald-400 uppercase mb-1"><i class="fas fa-plus-circle mr-1"></i>Correct Answer Marks</label>
-                            <input type="number" id="pe-marks-correct" step="0.5" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-emerald-300 outline-none focus:border-emerald-500 font-mono font-bold" value="4" min="0" max="100">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-red-400 uppercase mb-1"><i class="fas fa-minus-circle mr-1"></i>Wrong Answer Marks</label>
-                            <input type="number" id="pe-marks-negative" step="0.5" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-red-300 outline-none focus:border-red-500 font-mono font-bold" value="-1" max="0">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Access Restrictions -->
-                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-3">
-                    <label class="block text-xs font-bold text-amber-400 uppercase flex items-center gap-1.5">
-                        <i class="fas fa-shield-alt"></i> Who Can Write This Exam?
-                    </label>
-                    <div>
-                        <select id="pe-access-mode" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-medium">
-                            <option value="PUBLIC">Public — Open to all candidates</option>
-                            <option value="PIN_PROTECTED">Passcode Protected — Requires PIN to start</option>
-                            <option value="WHITELIST">Candidate Whitelist — Only authorized Student IDs</option>
-                        </select>
-                    </div>
-
-                    <div id="pe-pin-field" class="hidden">
-                        <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Exam Passcode / PIN</label>
-                        <input type="text" id="pe-access-pin" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="e.g. EXAM2026">
-                    </div>
-
-                    <div id="pe-whitelist-field" class="hidden">
-                        <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Allowed Candidate IDs (comma separated)</label>
-                        <textarea id="pe-whitelist-ids" rows="2" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="JEE2026-001, JEE2026-002, BATCH-A"></textarea>
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" id="btn-cancel-pe" class="px-4 py-2 text-xs font-semibold text-slate-400 bg-slate-800 hover:bg-slate-700 rounded-xl transition">
-                        Cancel
-                    </button>
-                    <button type="submit" class="px-6 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-md shadow-blue-500/25">
-                        Save Paper
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Submission Details Modal -->
-    <div id="modal-submission-view" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4 modal-backdrop bg-black/80">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl animate-scale-in text-white overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/80">
-                <div>
-                    <h3 class="font-bold text-base" id="sub-view-candidate">Candidate Test Attempt</h3>
-                    <p class="text-xs text-slate-400" id="sub-view-meta">Paper 1 &bull; Score: 240/300</p>
-                </div>
-                <button id="btn-close-sub-view" class="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition">
-                    &times;
-                </button>
-            </div>
-            <div class="p-5 overflow-y-auto custom-scroll flex-1">
-                <div id="sub-view-answers" class="space-y-3 text-xs"></div>
-            </div>
-        </div>
-    </div>
-
-
-    <!-- ══════════════════════════════════════════════
-         MODALS
-    ══════════════════════════════════════════════ -->
 
     <!-- Orientation overlay -->
     <div id="orientation-overlay" class="hidden fixed inset-0 z-[100] bg-slate-900 flex flex-col items-center justify-center text-white p-6 text-center">

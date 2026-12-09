@@ -1,5 +1,5 @@
 /* =============================================
-   JEE MOCK PLATFORM — REDESIGNED STYLESHEET
+   GIITS ECE EXAM PLATFORM — STYLESHEET
    ============================================= */
 
 /* --- CORE RESET & BASE --- */
@@ -11,13 +11,21 @@ html, body {
   font-family: 'Inter', sans-serif;
 }
 
-/* Security: Disable Selection Globally */
+/* Security: Disable Selection Globally on Student Exam Portal */
 *, *:before, *:after {
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
   user-select: none;
   box-sizing: border-box;
+}
+
+/* Allow text selection in Admin Console */
+body.admin-mode *, body.admin-mode *:before, body.admin-mode *:after {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
 }
 
 /* Security: Allow input selection */
