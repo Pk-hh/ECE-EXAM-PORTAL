@@ -1100,12 +1100,12 @@
                             <span class="tag-unlocked"><i class="fas fa-unlock-alt mr-1"></i>AVAILABLE</span>
                             <div class="flex items-center gap-1.5">
                                 ${accessBadge}
-                                <span class="text-[10px] text-blue-300/90 font-mono bg-blue-950/60 px-2 py-0.5 rounded-md border border-blue-500/20">Paper ${displayNum}</span>
+                                <span class="text-[10px] text-sky-300/90 font-mono bg-sky-950/60 px-2 py-0.5 rounded-md border border-sky-500/25">Paper ${displayNum}</span>
                             </div>
                         </div>
-                        <h3 class="text-white text-base font-extrabold leading-snug mb-2 group-hover:text-blue-200 transition-colors">${escapeHtml(paperData.title || ('Brisance Exam ' + displayNum))}</h3>
-                        <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mb-3 font-medium">
-                            <span class="inline-flex items-center gap-1"><i class="fas fa-list-ol text-blue-400/80 text-[10px]"></i>${totalQ} Qs</span>
+                        <h3 class="text-white text-base font-extrabold leading-snug mb-2 group-hover:text-sky-200 transition-colors">${escapeHtml(paperData.title || ('Brisance Exam ' + displayNum))}</h3>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-300/80 mb-3 font-medium">
+                            <span class="inline-flex items-center gap-1"><i class="fas fa-list-ol text-cyan-400/85 text-[10px]"></i>${totalQ} Qs</span>
                             <span>&bull;</span>
                             <span class="inline-flex items-center gap-1"><i class="far fa-clock text-indigo-400/80 text-[10px]"></i>${paperData.durationMinutes || 90}m</span>
                             <span>&bull;</span>
