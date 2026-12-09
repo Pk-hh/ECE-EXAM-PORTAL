@@ -94,69 +94,504 @@
         }
     };
 
-    // 5. CALCULATOR
+    // 5. SCIENTIFIC CALCULATOR (DEG/RAD, INV, Memory, Safe Expression Parser)
+    const CALC_STATE = {
+        expr: "",
+        lastAnswer: 0,
+        memory: 0,
+        degMode: true,
+        invMode: false,
+        justEvaluated: false
+    };
+
+    const CALC_KEY_DEFS = [
+        { id: 'mode', label: 'DEG', style: 'mode' },
+        { id: 'inv',  label: 'INV', style: 'mode' },
+        { id: 'MC',   label: 'MC',  style: 'mem' },
+        { id: 'MR',   label: 'MR',  style: 'mem' },
+        { id: 'M+',   label: 'M+',  style: 'mem' },
+
+        { id: 'sin',  label: 'sin', invLabel: 'sin⁻¹', style: 'sci' },
+        { id: 'cos',  label: 'cos', invLabel: 'cos⁻¹', style: 'sci' },
+        { id: 'tan',  label: 'tan', invLabel: 'tan⁻¹', style: 'sci' },
+        { id: 'ln',   label: 'ln',  invLabel: 'eˣ',    style: 'sci' },
+        { id: 'log',  label: 'log', invLabel: '10ˣ',   style: 'sci' },
+
+        { id: 'sqrt', label: '√',   invLabel: 'x²',    style: 'sci' },
+        { id: '^',    label: 'xʸ',  invLabel: 'x³',    style: 'sci' },
+        { id: 'invx', label: '1/x', style: 'sci' },
+        { id: '!',    label: 'n!',  style: 'sci' },
+        { id: 'π',    label: 'π',   style: 'sci' },
+
+        { id: '(',    label: '(',   style: 'sci' },
+        { id: ')',    label: ')',   style: 'sci' },
+        { id: 'e',    label: 'e',   style: 'sci' },
+        { id: 'DEL',  label: '⌫',   style: 'danger' },
+        { id: 'AC',   label: 'AC',  style: 'danger' },
+
+        { id: '7',    label: '7',   style: 'num' },
+        { id: '8',    label: '8',   style: 'num' },
+        { id: '9',    label: '9',   style: 'num' },
+        { id: '%',    label: '%',   style: 'op' },
+        { id: '/',    label: '÷',   style: 'op' },
+
+        { id: '4',    label: '4',   style: 'num' },
+        { id: '5',    label: '5',   style: 'num' },
+        { id: '6',    label: '6',   style: 'num' },
+        { id: '*',    label: '×',   style: 'op' },
+        { id: '-',    label: '−',   style: 'op' },
+
+        { id: '1',    label: '1',   style: 'num' },
+        { id: '2',    label: '2',   style: 'num' },
+        { id: '3',    label: '3',   style: 'num' },
+        { id: '+',    label: '+',   style: 'op' },
+        { id: 'Ans',  label: 'Ans', style: 'sci' },
+
+        { id: '±',    label: '±',   style: 'num' },
+        { id: '0',    label: '0',   style: 'num' },
+        { id: '.',    label: '.',   style: 'num' },
+        { id: 'EE',   label: 'EXP', style: 'sci' },
+        { id: '=',    label: '=',   style: 'eq' }
+    ];
+
+    function getCalcKeyClass(def) {
+        if (def.style === 'eq') return 'calc-key bg-emerald-600 text-white font-black';
+        if (def.style === 'danger') return 'calc-key bg-red-600/85 text-white';
+        if (def.style === 'op') return 'calc-key bg-amber-600/90 text-white text-sm';
+        if (def.style === 'mode') return 'calc-key bg-indigo-600/80 text-indigo-100 text-[11px] font-mono';
+        if (def.style === 'mem') return 'calc-key bg-slate-800 text-amber-300 text-[11px] font-mono';
+        if (def.style === 'sci') return 'calc-key bg-slate-800 text-sky-300 text-[11px]';
+        return 'calc-key bg-slate-700 text-white text-sm';
+    }
+
+    function renderCalculatorKeys() {
+        const calcGrid = document.getElementById('calc-keys');
+        if (!calcGrid) return;
+        calcGrid.innerHTML = '';
+
+        CALC_KEY_DEFS.forEach(def => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = getCalcKeyClass(def);
+            if (def.id === 'mode') {
+                btn.innerText = CALC_STATE.degMode ? 'DEG' : 'RAD';
+                btn.classList.toggle('ring-1', true);
+                btn.classList.toggle('ring-blue-400', true);
+            } else if (def.id === 'inv') {
+                btn.innerText = 'INV';
+                if (CALC_STATE.invMode) {
+                    btn.className = 'calc-key bg-blue-600 text-white text-[11px] font-mono ring-1 ring-blue-300';
+                }
+            } else {
+                btn.innerText = (CALC_STATE.invMode && def.invLabel) ? def.invLabel : def.label;
+            }
+            btn.onclick = () => calcInput(def.id);
+            calcGrid.appendChild(btn);
+        });
+
+        const modeBadge = document.getElementById('calc-mode-badge');
+        if (modeBadge) modeBadge.innerText = CALC_STATE.degMode ? 'DEG' : 'RAD';
+        const memBadge = document.getElementById('calc-mem-badge');
+        if (memBadge) memBadge.classList.toggle('hidden', CALC_STATE.memory === 0);
+    }
+
     function populateCalculator() {
         try {
-            const keys = [
-                'sin','cos','tan','C',
-                '(',')','^','/',
-                '7','8','9','*',
-                '4','5','6','-',
-                '1','2','3','+',
-                '0','.','='
-            ];
-            const calcGrid = document.getElementById('calc-keys');
-            if (!calcGrid || (calcGrid.children && calcGrid.children.length > 0)) return;
-            keys.forEach(k => {
-                const btn = document.createElement('button');
-                btn.className = `calc-key p-2 rounded text-white font-bold ${k === 'C' ? 'bg-red-600' : k === '=' ? 'bg-green-600' : ['/', '*', '-', '+'].includes(k) ? 'bg-orange-500' : 'bg-gray-600'}`;
-                if (k === '0') btn.classList.add('col-span-2');
-                btn.innerText = k;
-                btn.onclick = () => calcInput(k);
-                calcGrid.appendChild(btn);
-            });
+            renderCalculatorKeys();
             setupCalculatorDrag();
         } catch(e) {
             console.warn("populateCalculator error:", e);
         }
     }
 
-    let calcExp = "";
-    function calcInput(v) {
+    function formatCalcNumber(num) {
+        if (!Number.isFinite(num)) return "Error";
+        if (Object.is(num, -0) || Math.abs(num) < 1e-12) return "0";
+        if (Math.abs(num) >= 1e10 || (Math.abs(num) > 0 && Math.abs(num) < 1e-6)) {
+            return Number(num.toPrecision(8)).toExponential();
+        }
+        return String(Number(num.toPrecision(10)));
+    }
+
+    function tokenizeCalcExpr(raw) {
+        const tokens = [];
+        let i = 0;
+        const s = raw.replace(/\s+/g, '');
+        while (i < s.length) {
+            const ch = s[i];
+            if (/[0-9.]/.test(ch)) {
+                let numStr = '';
+                while (i < s.length && /[0-9.]/.test(s[i])) numStr += s[i++];
+                // Scientific notation via uppercase E (e.g. 1.5E-6 or 2E3)
+                if (i < s.length && s[i] === 'E') {
+                    const next = s[i + 1];
+                    const next2 = s[i + 2];
+                    if ((next && /[0-9]/.test(next)) || ((next === '+' || next === '-') && next2 && /[0-9]/.test(next2))) {
+                        numStr += 'e';
+                        i++;
+                        if (s[i] === '+' || s[i] === '-') numStr += s[i++];
+                        while (i < s.length && /[0-9]/.test(s[i])) numStr += s[i++];
+                    }
+                }
+                const val = Number(numStr);
+                if (Number.isNaN(val)) throw new Error("Invalid number");
+                tokens.push({ type: 'num', value: val });
+                continue;
+            }
+            if (ch === 'π') {
+                tokens.push({ type: 'num', value: Math.PI });
+                i++;
+                continue;
+            }
+            if (/[a-zA-Z]/.test(ch)) {
+                let id = '';
+                while (i < s.length && /[a-zA-Z]/.test(s[i])) id += s[i++];
+                if (id === 'e') {
+                    tokens.push({ type: 'num', value: Math.E });
+                } else if (id === 'Ans') {
+                    tokens.push({ type: 'num', value: CALC_STATE.lastAnswer });
+                } else {
+                    tokens.push({ type: 'fn', value: id });
+                }
+                continue;
+            }
+            if ('+-*/^()%!'.includes(ch)) {
+                tokens.push({ type: ch === '(' || ch === ')' ? 'paren' : 'op', value: ch });
+                i++;
+                continue;
+            }
+            throw new Error("Unexpected char: " + ch);
+        }
+
+        // Insert implicit multiplication (e.g. 2π, 2(3), )(, 3sin(30))
+        const out = [];
+        for (let j = 0; j < tokens.length; j++) {
+            const cur = tokens[j];
+            const prev = out[out.length - 1];
+            if (prev) {
+                const prevIsVal = prev.type === 'num' || (prev.type === 'paren' && prev.value === ')') || (prev.type === 'op' && (prev.value === '!' || prev.value === '%'));
+                const curStartsVal = cur.type === 'num' || cur.type === 'fn' || (cur.type === 'paren' && cur.value === '(');
+                if (prevIsVal && curStartsVal) {
+                    out.push({ type: 'op', value: '*' });
+                }
+            }
+            out.push(cur);
+        }
+        return out;
+    }
+
+    function evaluateCalcExpression(rawExpr) {
+        if (!rawExpr) return 0;
+        // Auto-balance open parentheses
+        let expr = rawExpr;
+        const opens = (expr.match(/\(/g) || []).length;
+        const closes = (expr.match(/\)/g) || []).length;
+        if (opens > closes) expr += ')'.repeat(opens - closes);
+
+        const tokens = tokenizeCalcExpr(expr);
+        let pos = 0;
+        const peek = () => tokens[pos];
+        const consume = () => tokens[pos++];
+
+        function parseExpression() {
+            let left = parseTerm();
+            while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+                const op = consume().value;
+                const right = parseTerm();
+                left = op === '+' ? left + right : left - right;
+            }
+            return left;
+        }
+
+        function parseTerm() {
+            let left = parsePower();
+            while (peek() && peek().type === 'op' && (peek().value === '*' || peek().value === '/')) {
+                const op = consume().value;
+                const right = parsePower();
+                if (op === '/') {
+                    if (right === 0) throw new Error("Division by zero");
+                    left = left / right;
+                } else {
+                    left = left * right;
+                }
+            }
+            return left;
+        }
+
+        function parsePower() {
+            let left = parseUnary();
+            if (peek() && peek().type === 'op' && peek().value === '^') {
+                consume();
+                const right = parsePower(); // right-associative
+                left = Math.pow(left, right);
+            }
+            return left;
+        }
+
+        function parseUnary() {
+            if (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+                const op = consume().value;
+                const val = parseUnary();
+                return op === '-' ? -val : val;
+            }
+            return parsePostfix();
+        }
+
+        function factorial(n) {
+            if (n < 0 || !Number.isInteger(n) || n > 170) throw new Error("Domain error");
+            let r = 1;
+            for (let k = 2; k <= n; k++) r *= k;
+            return r;
+        }
+
+        function applyFunc(name, x) {
+            const toRad = (deg) => (deg * Math.PI) / 180;
+            const toDeg = (rad) => (rad * 180) / Math.PI;
+            switch (name) {
+                case 'sin': {
+                    if (CALC_STATE.degMode) {
+                        const mod = ((x % 360) + 360) % 360;
+                        if (mod === 0 || mod === 180) return 0;
+                        if (mod === 30 || mod === 150) return 0.5;
+                        if (mod === 210 || mod === 330) return -0.5;
+                        return Math.sin(toRad(x));
+                    }
+                    return Math.sin(x);
+                }
+                case 'cos': {
+                    if (CALC_STATE.degMode) {
+                        const mod = ((x % 360) + 360) % 360;
+                        if (mod === 90 || mod === 270) return 0;
+                        if (mod === 60 || mod === 300) return 0.5;
+                        if (mod === 120 || mod === 240) return -0.5;
+                        return Math.cos(toRad(x));
+                    }
+                    return Math.cos(x);
+                }
+                case 'tan': {
+                    if (CALC_STATE.degMode) {
+                        const mod = ((x % 180) + 180) % 180;
+                        if (mod === 90) throw new Error("Undefined");
+                        if (mod === 45) return 1;
+                        if (mod === 135) return -1;
+                        return Math.tan(toRad(x));
+                    }
+                    return Math.tan(x);
+                }
+                case 'asin': {
+                    if (x < -1 || x > 1) throw new Error("Domain error");
+                    const r = Math.asin(x);
+                    return CALC_STATE.degMode ? toDeg(r) : r;
+                }
+                case 'acos': {
+                    if (x < -1 || x > 1) throw new Error("Domain error");
+                    const r = Math.acos(x);
+                    return CALC_STATE.degMode ? toDeg(r) : r;
+                }
+                case 'atan': {
+                    const r = Math.atan(x);
+                    return CALC_STATE.degMode ? toDeg(r) : r;
+                }
+                case 'ln':
+                    if (x <= 0) throw new Error("Domain error");
+                    return Math.log(x);
+                case 'log':
+                    if (x <= 0) throw new Error("Domain error");
+                    return Math.log10(x);
+                case 'sqrt':
+                    if (x < 0) throw new Error("Domain error");
+                    return Math.sqrt(x);
+                case 'exp':
+                    return Math.exp(x);
+                case 'abs':
+                    return Math.abs(x);
+                default:
+                    throw new Error("Unknown fn: " + name);
+            }
+        }
+
+        function parsePostfix() {
+            let val = parsePrimary();
+            while (peek() && peek().type === 'op' && (peek().value === '!' || peek().value === '%')) {
+                const op = consume().value;
+                val = op === '!' ? factorial(val) : val / 100;
+            }
+            return val;
+        }
+
+        function parsePrimary() {
+            const t = peek();
+            if (!t) throw new Error("Unexpected end");
+            if (t.type === 'num') {
+                consume();
+                return t.value;
+            }
+            if (t.type === 'fn') {
+                const fnName = consume().value;
+                if (peek() && peek().type === 'paren' && peek().value === '(') {
+                    consume();
+                    const arg = parseExpression();
+                    if (!peek() || peek().value !== ')') throw new Error("Missing )");
+                    consume();
+                    return applyFunc(fnName, arg);
+                }
+                const arg = parseUnary();
+                return applyFunc(fnName, arg);
+            }
+            if (t.type === 'paren' && t.value === '(') {
+                consume();
+                const val = parseExpression();
+                if (!peek() || peek().value !== ')') throw new Error("Missing )");
+                consume();
+                return val;
+            }
+            throw new Error("Syntax error");
+        }
+
+        const result = parseExpression();
+        if (pos < tokens.length) throw new Error("Unexpected token");
+        return result;
+    }
+
+    function updateCalcDisplays(mainText, exprText) {
         const display = document.getElementById('calc-display');
-        if (v === 'C') {
-            calcExp = "";
-            if (display) display.value = "0";
+        const exprEl = document.getElementById('calc-expr-display');
+        if (display) display.value = mainText;
+        if (exprEl && exprText !== undefined) exprEl.innerText = exprText;
+    }
+
+    function calcInput(id) {
+        if (id === 'mode') {
+            CALC_STATE.degMode = !CALC_STATE.degMode;
+            renderCalculatorKeys();
             return;
         }
-        if (v === '=') {
-            if (!calcExp) return;
+        if (id === 'inv') {
+            CALC_STATE.invMode = !CALC_STATE.invMode;
+            renderCalculatorKeys();
+            return;
+        }
+        if (id === 'AC') {
+            CALC_STATE.expr = "";
+            CALC_STATE.justEvaluated = false;
+            updateCalcDisplays("0", "");
+            return;
+        }
+        if (id === 'DEL') {
+            if (CALC_STATE.justEvaluated) {
+                CALC_STATE.expr = "";
+                CALC_STATE.justEvaluated = false;
+                updateCalcDisplays("0", "");
+                return;
+            }
+            const multiTokens = ['asin(', 'acos(', 'atan(', 'sqrt(', 'sin(', 'cos(', 'tan(', 'log(', 'ln(', 'exp(', 'Ans'];
+            const matched = multiTokens.find(tok => CALC_STATE.expr.endsWith(tok));
+            if (matched) {
+                CALC_STATE.expr = CALC_STATE.expr.slice(0, -matched.length);
+            } else {
+                CALC_STATE.expr = CALC_STATE.expr.slice(0, -1);
+            }
+            updateCalcDisplays(CALC_STATE.expr || "0");
+            return;
+        }
+        if (id === 'MC') {
+            CALC_STATE.memory = 0;
+            renderCalculatorKeys();
+            return;
+        }
+        if (id === 'MR') {
+            const memStr = formatCalcNumber(CALC_STATE.memory);
+            if (CALC_STATE.justEvaluated) CALC_STATE.expr = "";
+            CALC_STATE.justEvaluated = false;
+            CALC_STATE.expr += memStr;
+            updateCalcDisplays(CALC_STATE.expr || "0");
+            return;
+        }
+        if (id === 'M+') {
             try {
-                const sanitized = calcExp
-                    .replace(/\^/g, '**')
-                    .replace(/\bsin\(/g, 'Math.sin(')
-                    .replace(/\bcos\(/g, 'Math.cos(')
-                    .replace(/\btan\(/g, 'Math.tan(');
-                if (/^[0-9+\-*/().\s*Mathsinco]+$/.test(sanitized)) {
-                    const result = Function(`"use strict"; return (${sanitized})`)();
-                    calcExp = Number.isFinite(result) ? String(Number(result.toFixed(6))) : "";
-                    if (display) display.value = calcExp || "Error";
+                const curVal = CALC_STATE.expr ? evaluateCalcExpression(CALC_STATE.expr) : CALC_STATE.lastAnswer;
+                if (Number.isFinite(curVal)) {
+                    CALC_STATE.memory += curVal;
+                    renderCalculatorKeys();
+                }
+            } catch(e) {}
+            return;
+        }
+
+        if (id === '=') {
+            if (!CALC_STATE.expr) return;
+            try {
+                const res = evaluateCalcExpression(CALC_STATE.expr);
+                const formatted = formatCalcNumber(res);
+                if (formatted === "Error") {
+                    updateCalcDisplays("Error", CALC_STATE.expr);
+                    CALC_STATE.expr = "";
                 } else {
-                    calcExp = "";
-                    if (display) display.value = "Error";
+                    CALC_STATE.lastAnswer = res;
+                    updateCalcDisplays(formatted, `${CALC_STATE.expr} =`);
+                    CALC_STATE.expr = formatted;
+                    CALC_STATE.justEvaluated = true;
                 }
             } catch(e) {
-                calcExp = "";
-                if (display) display.value = "Error";
+                updateCalcDisplays("Error", CALC_STATE.expr);
+                CALC_STATE.expr = "";
+                CALC_STATE.justEvaluated = false;
             }
             return;
         }
-        if (['sin', 'cos', 'tan'].includes(v)) {
-            calcExp += v + '(';
+
+        // Handle INV variants
+        let insert = id;
+        if (CALC_STATE.invMode) {
+            if (id === 'sin') insert = 'asin(';
+            else if (id === 'cos') insert = 'acos(';
+            else if (id === 'tan') insert = 'atan(';
+            else if (id === 'ln') insert = 'exp(';
+            else if (id === 'log') insert = '10^(';
+            else if (id === 'sqrt') insert = '^2';
+            else if (id === '^') insert = '^3';
         } else {
-            calcExp += v;
+            if (['sin', 'cos', 'tan', 'ln', 'log', 'sqrt'].includes(id)) insert = id + '(';
         }
-        if (display) display.value = calcExp || "0";
+
+        if (id === 'invx') {
+            if (CALC_STATE.expr) {
+                CALC_STATE.expr = `1/(${CALC_STATE.expr})`;
+            } else {
+                CALC_STATE.expr = '1/(';
+            }
+            CALC_STATE.justEvaluated = false;
+            updateCalcDisplays(CALC_STATE.expr);
+            return;
+        }
+
+        if (id === '±') {
+            if (!CALC_STATE.expr) {
+                CALC_STATE.expr = '-';
+            } else if (CALC_STATE.expr.startsWith('-')) {
+                CALC_STATE.expr = CALC_STATE.expr.slice(1);
+            } else {
+                CALC_STATE.expr = `-(${CALC_STATE.expr})`;
+            }
+            CALC_STATE.justEvaluated = false;
+            updateCalcDisplays(CALC_STATE.expr);
+            return;
+        }
+
+        if (id === 'EE') {
+            insert = CALC_STATE.expr && /[0-9)]$/.test(CALC_STATE.expr) ? 'E' : '1E';
+        }
+
+        const isBinaryOrPostfix = ['+', '-', '*', '/', '^', '!', '%', '^2', '^3'].includes(insert);
+        if (CALC_STATE.justEvaluated) {
+            if (!isBinaryOrPostfix) {
+                CALC_STATE.expr = "";
+            }
+            CALC_STATE.justEvaluated = false;
+        }
+
+        CALC_STATE.expr += insert;
+        updateCalcDisplays(CALC_STATE.expr || "0");
     }
 
     // 6. INITIALIZATION
@@ -1458,14 +1893,30 @@
 
     function setupCalculatorDrag() {
         const el = document.getElementById('calc-modal'), h = document.getElementById('calc-header');
-        if (!el || !h) return;
+        if (!el || !h || el.dataset.dragBound) return;
+        el.dataset.dragBound = '1';
         let isDown = false, off = [0, 0];
-        const start = (x, y) => { isDown = true; off = [el.offsetLeft - x, el.offsetTop - y]; };
-        const move = (x, y) => { if (isDown) { el.style.left = (x + off[0]) + 'px'; el.style.top = (y + off[1]) + 'px'; } };
-        h.addEventListener('mousedown', e => start(e.clientX, e.clientY));
+        const start = (x, y) => {
+            const rect = el.getBoundingClientRect();
+            el.style.transform = 'none';
+            el.style.left = rect.left + 'px';
+            el.style.top = rect.top + 'px';
+            isDown = true;
+            off = [rect.left - x, rect.top - y];
+        };
+        const move = (x, y) => {
+            if (!isDown) return;
+            const maxX = Math.max(0, window.innerWidth - el.offsetWidth);
+            const maxY = Math.max(0, window.innerHeight - el.offsetHeight);
+            const nx = Math.min(maxX, Math.max(0, x + off[0]));
+            const ny = Math.min(maxY, Math.max(0, y + off[1]));
+            el.style.left = nx + 'px';
+            el.style.top = ny + 'px';
+        };
+        h.addEventListener('mousedown', e => { if (!e.target.closest('button')) start(e.clientX, e.clientY); });
         document.addEventListener('mouseup', () => isDown = false);
         document.addEventListener('mousemove', e => move(e.clientX, e.clientY));
-        h.addEventListener('touchstart', e => start(e.touches[0].clientX, e.touches[0].clientY));
+        h.addEventListener('touchstart', e => { if (!e.target.closest('button')) start(e.touches[0].clientX, e.touches[0].clientY); });
         document.addEventListener('touchend', () => isDown = false);
         document.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY));
     }
