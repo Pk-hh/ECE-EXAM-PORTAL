@@ -1286,19 +1286,34 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
         else if (firstLine.includes(';') && !firstLine.includes(',')) delimiter = ';';
         else if (firstLine.includes(',')) delimiter = ',';
 
-        const hasHeader = firstLine.toLowerCase().includes('candidate') || firstLine.toLowerCase().includes('roll');
-        const dataLines = hasHeader ? lines.slice(1) : lines;
+        const headerCols = firstLine.split(delimiter).map(c => c.trim().toLowerCase().replace(/[^a-z0-9]/g, ''));
+        const hasHeader = headerCols.some(h => ['candidateid', 'rollno', 'rollnumber', 'regno', 'studentname', 'candidatename', 'name'].includes(h));
 
+        let idxId = 0, idxName = 1, idxPapers = 2, idxBatch = 3, idxEmail = 4;
+        if (hasHeader) {
+            const findCol = (names, fallback) => {
+                const found = headerCols.findIndex(h => names.includes(h));
+                return found >= 0 ? found : fallback;
+            };
+            idxId = findCol(['candidateid', 'rollno', 'rollnumber', 'regno', 'studentid', 'id'], 0);
+            idxName = findCol(['candidatename', 'studentname', 'name', 'fullname'], 1);
+            idxPapers = findCol(['allowedpapers', 'papers', 'allowed'], 2);
+            idxBatch = findCol(['batch', 'class', 'section', 'branch'], 3);
+            idxEmail = findCol(['email', 'mail', 'phone', 'contact'], 4);
+        }
+
+        const dataLines = hasHeader ? lines.slice(1) : lines;
         const students = [];
         dataLines.forEach(line => {
             const cols = line.split(delimiter).map(c => c.trim());
-            if (cols.length >= 1 && cols[0]) {
+            const rawId = cols[idxId] || '';
+            if (rawId) {
                 students.push({
-                    candidateId: cols[0].toUpperCase(),
-                    name: cols[1] || 'Student',
-                    allowedPapers: cols[2] || 'ALL',
-                    batch: cols[3] || 'ECE',
-                    email: cols[4] || ''
+                    candidateId: rawId.toUpperCase(),
+                    name: cols[idxName] || 'Student',
+                    allowedPapers: cols[idxPapers] || 'ALL',
+                    batch: cols[idxBatch] || 'ECE',
+                    email: cols[idxEmail] || ''
                 });
             }
         });

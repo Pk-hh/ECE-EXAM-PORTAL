@@ -33,22 +33,33 @@ const FirebaseService = (function() {
     // -------------------------------------------------------
     // Internal helpers
     // -------------------------------------------------------
+    function getFieldCI(obj, normalizedKeys) {
+        if (!obj || typeof obj !== "object") return "";
+        for (const k of Object.keys(obj)) {
+            const norm = k.toLowerCase().replace(/[^a-z0-9]/g, "");
+            if (normalizedKeys.includes(norm) && obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") {
+                return String(obj[k]).trim();
+            }
+        }
+        return "";
+    }
+
     function resolveStudentName(st) {
         if (!st) return "";
-        const raw = st.name || st.candidateName || st.CandidateName || st.studentName || st.StudentName || st.fullName || st.FullName || "";
-        const trimmed = String(raw).trim();
-        if (!trimmed || trimmed.toUpperCase() === String(st.candidateId || "").trim().toUpperCase()) return "";
-        return trimmed;
+        const raw = getFieldCI(st, ["name", "candidatename", "studentname", "fullname", "displayname", "student"]);
+        if (!raw || raw.toUpperCase() === String(st.candidateId || "").trim().toUpperCase()) return "";
+        return raw;
     }
 
     function normalizeStudentRecord(st, docId) {
-        const candidateId = String(st.candidateId || st.CandidateID || st.rollNo || docId || "").trim().toUpperCase();
+        const rawId = getFieldCI(st, ["candidateid", "rollno", "rollnumber", "regno", "studentid", "id"]) || docId || "";
+        const candidateId = String(rawId).trim().toUpperCase();
         const resolvedName = resolveStudentName({ ...st, candidateId });
         return {
             ...st,
-            id: st.id || docId || candidateId,
+            id: st?.id || docId || candidateId,
             candidateId,
-            name: resolvedName || st.name || ""
+            name: resolvedName
         };
     }
 
@@ -110,13 +121,10 @@ const FirebaseService = (function() {
             await db.collection("_probe").doc("ping").get();
             console.log("Firestore connection verified.");
         } catch(e) {
-            // Rules may deny _probe — that's fine, it still means Firestore is reachable
             if (e.code === "permission-denied") {
                 console.log("Firestore reachable (permission-denied on probe is expected).");
-                // Connection is still valid
             } else {
-                console.warn("Firestore probe failed — switching to local fallback:", e.message);
-                isConnected = false;
+                console.warn("Firestore probe warning:", e.message);
             }
         }
     }
@@ -444,9 +452,8 @@ const FirebaseService = (function() {
             return true;
         },
 
-        verifyCandidateId: async function(candidateId, providedName) {
+        verifyCandidateId: async function(candidateId) {
             const cleanId = String(candidateId || "").trim().toUpperCase();
-            const cleanName = String(providedName || "").trim();
             if (!cleanId || cleanId.length < 3 || cleanId === "JEEPREMIUM" || cleanId === "ADMIN" || cleanId === "ADMIN123") {
                 return { verified: false, reason: "Please enter a valid Student Roll Number / Candidate ID." };
             }
@@ -460,14 +467,7 @@ const FirebaseService = (function() {
                         reason: `Roll Number "${cleanId}" is not registered in the authorized student whitelist. Please contact your ECE coordinator.`
                     };
                 }
-                const resolvedName = resolveStudentName(matched) || cleanName;
-                if (!resolvedName) {
-                    return {
-                        verified: false,
-                        needsName: true,
-                        reason: "Please enter your Full Name to continue."
-                    };
-                }
+                const resolvedName = resolveStudentName(matched);
                 return {
                     verified: true,
                     student: { ...matched, candidateId: cleanId, name: resolvedName },
@@ -475,18 +475,10 @@ const FirebaseService = (function() {
                 };
             }
 
-            // No whitelist configured yet: require a student name so sidebar/submissions always show the real name
-            if (!cleanName || cleanName.length < 2) {
-                return {
-                    verified: false,
-                    needsName: true,
-                    reason: "Please enter your Full Name along with your Roll Number."
-                };
-            }
-
+            // No whitelist configured yet: allow Roll No identification for public/PIN papers
             return {
                 verified: true,
-                student: { candidateId: cleanId, name: cleanName, allowedPapers: "ALL", batch: "ECE" },
+                student: { candidateId: cleanId, name: "", allowedPapers: "ALL", batch: "ECE" },
                 whitelistEnforced: false
             };
         },

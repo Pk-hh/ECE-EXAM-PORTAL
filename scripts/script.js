@@ -709,10 +709,8 @@
             formGate.onsubmit = async (e) => {
                 e.preventDefault();
                 const input = document.getElementById('gate-input-candidate-id');
-                const nameInput = document.getElementById('gate-input-student-name');
                 const enteredId = input ? input.value.trim().toUpperCase() : '';
-                const enteredName = nameInput ? nameInput.value.trim() : '';
-                await verifyAndActivateStudent(enteredId, { silent: false, source: 'gate', providedName: enteredName });
+                await verifyAndActivateStudent(enteredId, { silent: false, source: 'gate' });
             };
         }
 
@@ -725,10 +723,8 @@
             formCandidateId.onsubmit = async (e) => {
                 e.preventDefault();
                 const input = document.getElementById('input-candidate-id');
-                const nameInput = document.getElementById('input-student-name');
                 const enteredId = input ? input.value.trim().toUpperCase() : '';
-                const enteredName = nameInput ? nameInput.value.trim() : '';
-                await verifyAndActivateStudent(enteredId, { silent: false, source: 'modal', providedName: enteredName });
+                await verifyAndActivateStudent(enteredId, { silent: false, source: 'modal' });
             };
         }
 
@@ -749,17 +745,6 @@
     }
 
     // 8. STUDENT VERIFICATION LOGIC
-    async function refreshGateNameVisibility() {
-        const nameWrap = document.getElementById('gate-name-wrap');
-        if (!nameWrap) return;
-        try {
-            if (typeof FirebaseService !== 'undefined') {
-                const students = await FirebaseService.getStudents();
-                nameWrap.classList.toggle('hidden', students.length > 0);
-            }
-        } catch(e) {}
-    }
-
     function showVerificationGate(errorMsg) {
         CURRENT_CANDIDATE_ID = "";
         CURRENT_STUDENT_PROFILE = null;
@@ -794,26 +779,32 @@
                 errBox.classList.add('hidden');
             }
         }
-        refreshGateNameVisibility();
         checkPreviousSession();
     }
 
-    async function verifyAndActivateStudent(candidateId, { silent = false, source = 'gate', providedName = '' } = {}) {
-        const cleanId = String(candidateId || '').trim().toUpperCase();
-        let cleanName = String(providedName || '').trim();
-        if (!cleanName && silent) {
-            try { cleanName = (localStorage.getItem("jee_student_name") || "").trim(); } catch(e) {}
-        }
+    async function syncStudentProfileFromFirebase() {
+        const cleanId = String(CURRENT_CANDIDATE_ID || '').trim().toUpperCase();
+        if (!cleanId || typeof FirebaseService === 'undefined') return;
+        try {
+            const students = await FirebaseService.getStudents();
+            const matched = students.find(s => String(s.candidateId).trim().toUpperCase() === cleanId);
+            if (matched) {
+                CURRENT_STUDENT_PROFILE = matched;
+                if (matched.name) {
+                    localStorage.setItem("jee_student_name", matched.name);
+                }
+                updateCandidateIdDisplay();
+            }
+        } catch(e) {}
+    }
 
+    async function verifyAndActivateStudent(candidateId, { silent = false, source = 'gate' } = {}) {
+        const cleanId = String(candidateId || '').trim().toUpperCase();
         const errElId = source === 'modal' ? 'modal-candidate-error' : 'gate-auth-error';
         const btnElId = source === 'modal' ? 'btn-save-candidate-id' : 'btn-gate-verify';
-        const nameWrapId = source === 'modal' ? 'modal-name-wrap' : 'gate-name-wrap';
-        const nameInpId = source === 'modal' ? 'input-student-name' : 'gate-input-student-name';
 
         const errBox = document.getElementById(errElId);
         const btn = document.getElementById(btnElId);
-        const nameWrap = document.getElementById(nameWrapId);
-        const nameInp = document.getElementById(nameInpId);
 
         if (errBox) errBox.classList.add('hidden');
         if (btn && !silent) {
@@ -825,29 +816,15 @@
         try {
             let result = { verified: false, reason: 'Verification service unavailable.' };
             if (typeof FirebaseService !== 'undefined') {
-                result = await FirebaseService.verifyCandidateId(cleanId, cleanName);
+                result = await FirebaseService.verifyCandidateId(cleanId);
             }
 
             if (!result.verified) {
                 if (silent) {
                     showVerificationGate();
-                    if (result.needsName) {
-                        const gateIdInp = document.getElementById('gate-input-candidate-id');
-                        if (gateIdInp) gateIdInp.value = cleanId;
-                        if (nameWrap) nameWrap.classList.remove('hidden');
-                    }
-                } else {
-                    if (result.needsName && nameWrap) {
-                        nameWrap.classList.remove('hidden');
-                        if (nameInp) {
-                            nameInp.required = true;
-                            setTimeout(() => nameInp.focus(), 50);
-                        }
-                    }
-                    if (errBox) {
-                        errBox.innerText = result.reason || 'Invalid Roll Number / Candidate ID.';
-                        errBox.classList.remove('hidden');
-                    }
+                } else if (errBox) {
+                    errBox.innerText = result.reason || 'Invalid Roll Number / Candidate ID.';
+                    errBox.classList.remove('hidden');
                 }
                 return false;
             }
@@ -857,6 +834,8 @@
             localStorage.setItem("jee_candidate_id", CURRENT_CANDIDATE_ID);
             if (result.student.name) {
                 localStorage.setItem("jee_student_name", result.student.name);
+            } else {
+                localStorage.removeItem("jee_student_name");
             }
 
             const gate = document.getElementById('student-auth-gate');
@@ -900,9 +879,7 @@
 
     function logoutCandidate() {
         const gateInp = document.getElementById('gate-input-candidate-id');
-        const gateNameInp = document.getElementById('gate-input-student-name');
         if (gateInp) gateInp.value = '';
-        if (gateNameInp) gateNameInp.value = '';
         showVerificationGate();
     }
 
@@ -947,12 +924,8 @@
 
     function openCandidateIdModal() {
         const inp = document.getElementById('input-candidate-id');
-        const nameInp = document.getElementById('input-student-name');
-        const nameWrap = document.getElementById('modal-name-wrap');
         const err = document.getElementById('modal-candidate-error');
         if (inp) inp.value = CURRENT_CANDIDATE_ID;
-        if (nameInp) nameInp.value = getResolvedStudentName();
-        if (nameWrap) nameWrap.classList.add('hidden');
         if (err) err.classList.add('hidden');
         document.getElementById('modal-candidate-id').classList.remove('hidden');
     }
@@ -1296,6 +1269,7 @@
         }
 
         updateCandidateIdDisplay();
+        syncStudentProfileFromFirebase();
         document.getElementById('screen-setup').classList.add('hidden');
         document.getElementById('screen-instructions').classList.add('hidden');
         document.getElementById('screen-exam').classList.remove('hidden');
@@ -1332,6 +1306,7 @@
         });
 
         updateCandidateIdDisplay();
+        syncStudentProfileFromFirebase();
         document.getElementById('screen-instructions').classList.add('hidden');
         document.getElementById('screen-exam').classList.remove('hidden');
         document.getElementById('screen-exam').classList.add('flex');
