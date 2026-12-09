@@ -73,82 +73,93 @@
         <div class="fixed top-1/3 right-10 w-[400px] h-[400px] bg-purple-600/5 blur-3xl pointer-events-none rounded-full"></div>
 
         <!-- Sticky Top Navigation Bar (Student Only) -->
-        <header class="w-full max-w-7xl mx-auto px-4 md:px-8 pt-5 pb-3 flex items-center justify-between gap-3 shrink-0 relative z-20">
-            <!-- Brand (College + Club Logos) -->
-            <div class="flex items-center gap-3">
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <div class="w-11 h-11 rounded-xl bg-white/95 p-1 shadow-lg shadow-blue-500/15 border border-white/20 flex items-center justify-center overflow-hidden">
-                        <img src="assets/college-logo.png" alt="College Logo" class="w-full h-full object-contain">
+        <header class="w-full max-w-7xl mx-auto px-4 md:px-8 pt-4 pb-2 shrink-0 relative z-20">
+            <div class="glass-header-bar rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+                <!-- Brand (College + Club Logos) -->
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-white/95 p-1 shadow-lg shadow-blue-500/15 border border-white/25 flex items-center justify-center overflow-hidden">
+                            <img src="assets/college-logo.png" alt="College Logo" class="w-full h-full object-contain">
+                        </div>
+                        <div class="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-white/95 p-1 shadow-lg shadow-blue-500/20 border border-white/25 flex items-center justify-center overflow-hidden">
+                            <img src="assets/club-logo.png" alt="Brisance Club Logo" class="w-full h-full object-contain">
+                        </div>
                     </div>
-                    <div class="w-11 h-11 rounded-xl bg-white/95 p-1 shadow-lg shadow-blue-500/20 border border-white/20 flex items-center justify-center overflow-hidden">
-                        <img src="assets/club-logo.png" alt="Brisance Club Logo" class="w-full h-full object-contain">
+                    <div>
+                        <h1 class="text-sm md:text-lg font-black tracking-tight text-white flex items-center gap-2">
+                            BRISANCE <span class="text-[10px] md:text-xs px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 border border-blue-500/25 font-bold uppercase tracking-wider">EXAM PORTAL</span>
+                        </h1>
+                        <p class="text-[10px] md:text-[11px] text-slate-400 font-medium">Gonna Institute &bull; ECE Club — Spark the Future</p>
                     </div>
                 </div>
-                <div>
-                    <h1 class="text-base md:text-lg font-black tracking-tight text-white flex items-center gap-2">
-                        BRISANCE <span class="text-xs px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-400 border border-blue-500/20 font-bold uppercase tracking-wider">EXAM PORTAL</span>
-                    </h1>
-                    <p class="text-[11px] text-slate-400 font-medium">Gonna Institute &bull; ECE Club — Spark the Future</p>
-                </div>
-            </div>
 
-            <!-- Student Action Controls -->
-            <div class="flex items-center gap-2 flex-wrap justify-end">
-                <button id="btn-candidate-badge" class="hidden inline-flex items-center gap-2 bg-slate-900/90 border border-slate-700 hover:border-blue-500/50 hover:bg-slate-800 text-slate-200 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm backdrop-blur-md cursor-pointer group">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/80 animate-pulse"></span>
-                    <span class="text-slate-400 font-medium">Roll No:</span>
-                    <span id="display-candidate-id" class="text-blue-300 font-mono font-bold group-hover:text-blue-200">—</span>
-                    <i class="fas fa-exchange-alt text-[10px] text-slate-500 group-hover:text-slate-300 transition-colors"></i>
-                </button>
+                <!-- Student Action Controls -->
+                <div class="flex items-center gap-2 flex-wrap justify-end">
+                    <button id="btn-candidate-badge" class="hidden inline-flex items-center gap-2 bg-slate-950/70 border border-slate-700/80 hover:border-blue-500/50 hover:bg-slate-800/80 text-slate-200 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm cursor-pointer group">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/80 animate-pulse"></span>
+                        <span class="text-slate-400 font-medium hidden sm:inline">Candidate:</span>
+                        <span id="display-candidate-id" class="text-blue-300 font-mono font-bold group-hover:text-blue-200">—</span>
+                        <i class="fas fa-exchange-alt text-[10px] text-slate-500 group-hover:text-slate-300 transition-colors"></i>
+                    </button>
 
-                <button id="btn-candidate-logout" class="hidden inline-flex items-center gap-1.5 bg-slate-900/90 border border-slate-700 hover:border-red-500/50 hover:bg-red-950/40 text-slate-300 hover:text-red-300 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm backdrop-blur-md" title="Sign out Roll No">
-                    <i class="fas fa-sign-out-alt text-[11px]"></i>
-                    <span class="hidden sm:inline">Sign Out</span>
-                </button>
+                    <button id="btn-candidate-logout" class="hidden inline-flex items-center gap-1.5 bg-slate-950/70 border border-slate-700/80 hover:border-red-500/50 hover:bg-red-950/40 text-slate-300 hover:text-red-300 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm" title="Sign out Roll No">
+                        <i class="fas fa-sign-out-alt text-[11px]"></i>
+                        <span class="hidden sm:inline">Sign Out</span>
+                    </button>
 
-                <button id="btn-go-fullscreen" class="inline-flex items-center gap-1.5 bg-slate-900/90 border border-slate-700 hover:border-slate-600 hover:bg-slate-800 text-slate-300 hover:text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm backdrop-blur-md">
-                    <i class="fas fa-expand text-blue-400 text-[11px]"></i>
-                    <span class="hidden sm:inline">Fullscreen</span>
-                </button>
+                    <button id="btn-go-fullscreen" class="inline-flex items-center gap-1.5 bg-slate-950/70 border border-slate-700/80 hover:border-slate-500 hover:bg-slate-800/80 text-slate-300 hover:text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm">
+                        <i class="fas fa-expand text-blue-400 text-[11px]"></i>
+                        <span class="hidden sm:inline">Fullscreen</span>
+                    </button>
 
-                <div id="resume-alert" class="hidden inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/35 hover:bg-emerald-500/25 text-emerald-300 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer shadow-sm shadow-emerald-500/15 backdrop-blur-md">
-                    <i class="fas fa-history text-emerald-400 animate-spin-slow"></i>
-                    <span>Resume Attempt</span>
+                    <div id="resume-alert" class="hidden inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/35 hover:bg-emerald-500/25 text-emerald-300 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer shadow-sm shadow-emerald-500/15">
+                        <i class="fas fa-history text-emerald-400 animate-spin-slow"></i>
+                        <span>Resume Attempt</span>
+                    </div>
                 </div>
             </div>
         </header>
 
         <!-- Hero Section -->
-        <section class="w-full max-w-7xl mx-auto px-4 md:px-8 pt-4 pb-6 relative z-10 shrink-0">
-            <div class="bg-gradient-to-r from-slate-900/90 via-slate-900/60 to-slate-900/90 border border-slate-800/90 rounded-3xl p-6 md:p-8 backdrop-blur-xl shadow-2xl relative overflow-hidden">
+        <section class="w-full max-w-7xl mx-auto px-4 md:px-8 pt-3 pb-6 relative z-10 shrink-0">
+            <div class="hero-card-glow rounded-3xl p-6 md:p-8 backdrop-blur-xl relative overflow-hidden">
                 <!-- Inner decorative flare -->
-                <div class="absolute -right-16 -top-16 w-56 h-56 bg-blue-500/10 rounded-full blur-2xl pointer-events-none"></div>
-                <div class="absolute -left-16 -bottom-16 w-56 h-56 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="absolute -right-16 -top-16 w-64 h-64 bg-blue-500/15 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -left-16 -bottom-16 w-64 h-64 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 relative z-10">
                     <div class="max-w-2xl">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold mb-3">
-                            <i class="fas fa-bolt text-[10px]"></i> Brisance Assessment Series 2026
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/25 text-blue-300 text-xs font-semibold mb-3">
+                            <i class="fas fa-bolt text-amber-400 text-[10px]"></i> Brisance Assessment Series 2026
                         </div>
                         <h2 class="text-2xl md:text-4xl font-black text-white tracking-tight leading-tight mb-2">
                             Brisance Exam Portal
                         </h2>
-                        <p class="text-slate-400 text-xs md:text-sm font-normal leading-relaxed">
-                            Online examination environment with live question pacing analytics, strict anti-cheating proctoring, technical formula rendering, and instant score diagnostics.
+                        <p class="text-slate-300/85 text-xs md:text-sm font-normal leading-relaxed">
+                            Standardized departmental testing with live question pacing analytics, strict anti-cheating proctoring, KaTeX formula rendering, and instant score diagnostics.
                         </p>
                     </div>
 
                     <!-- Meta specs strip -->
-                    <div class="grid grid-cols-3 gap-2.5 sm:gap-4 shrink-0 bg-slate-950/60 border border-slate-800/80 p-3 sm:p-4 rounded-2xl">
-                        <div class="text-center px-2">
+                    <div class="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0 bg-slate-950/75 border border-white/10 p-3 sm:p-4 rounded-2xl shadow-inner">
+                        <div class="text-center px-2 sm:px-3">
+                            <div class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center mx-auto mb-1.5 text-xs">
+                                <i class="fas fa-file-signature"></i>
+                            </div>
                             <div id="meta-papers-count" class="text-lg md:text-xl font-black text-blue-400 font-mono">—</div>
-                            <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-0.5">Assigned Exams</div>
+                            <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-0.5">Assigned</div>
                         </div>
-                        <div class="text-center px-2 border-x border-slate-800">
+                        <div class="text-center px-2 sm:px-3 border-x border-slate-800/90">
+                            <div class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto mb-1.5 text-xs">
+                                <i class="fas fa-user-check"></i>
+                            </div>
                             <div id="meta-student-status" class="text-lg md:text-xl font-black text-amber-400 font-mono">Verify</div>
-                            <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-0.5">Student ID</div>
+                            <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-0.5">Status</div>
                         </div>
-                        <div class="text-center px-2">
+                        <div class="text-center px-2 sm:px-3">
+                            <div class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto mb-1.5 text-xs">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
                             <div class="text-lg md:text-xl font-black text-emerald-400 font-mono">Strict</div>
                             <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-0.5">Proctoring</div>
                         </div>
@@ -161,25 +172,31 @@
         <main class="w-full max-w-7xl mx-auto px-4 md:px-8 pb-16 relative z-10">
 
             <!-- Gate: Student Roll No Verification (Shown before exams are revealed) -->
-            <div id="student-auth-gate" class="max-w-md mx-auto mt-4">
-                <div class="bg-slate-900/85 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-2xl backdrop-blur-xl">
-                    <div class="w-14 h-14 bg-blue-500/15 border border-blue-500/30 text-blue-400 rounded-2xl flex items-center justify-center mb-4 mx-auto shadow-lg shadow-blue-500/10">
+            <div id="student-auth-gate" class="max-w-md mx-auto mt-2">
+                <div class="gate-card-glow rounded-3xl p-6 md:p-8 backdrop-blur-xl relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-cyan-400"></div>
+                    <div class="w-14 h-14 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 border border-blue-400/30 text-blue-300 rounded-2xl flex items-center justify-center mb-4 mx-auto shadow-lg shadow-blue-500/15">
                         <i class="fas fa-id-card text-2xl"></i>
                     </div>
                     <h3 class="text-xl font-black text-white text-center mb-1">Student Verification</h3>
                     <p class="text-slate-400 text-xs text-center mb-6 leading-relaxed">
-                        Enter your authorized Roll Number / Candidate ID to unlock your assigned ECE examinations.
+                        Enter your authorized Roll Number / Candidate ID to unlock your assigned examinations.
                     </p>
 
                     <form id="form-gate-candidate-id" class="space-y-4">
                         <div>
                             <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Roll Number / Candidate ID</label>
-                            <input type="text" id="gate-input-candidate-id" class="w-full bg-slate-950/90 border border-slate-700 rounded-xl p-3.5 text-sm text-white outline-none focus:border-blue-500 font-mono tracking-wider text-center uppercase" placeholder="e.g. 246E1A0424" required autocomplete="off">
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 pointer-events-none">
+                                    <i class="fas fa-hashtag text-xs"></i>
+                                </span>
+                                <input type="text" id="gate-input-candidate-id" class="w-full bg-slate-950/90 border border-slate-700/90 rounded-xl py-3.5 px-9 text-sm text-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 font-mono tracking-wider text-center uppercase transition-all" placeholder="e.g. 246E1A0424" required autocomplete="off">
+                            </div>
                         </div>
 
                         <div id="gate-auth-error" class="hidden p-3 rounded-xl bg-red-950/60 border border-red-800/60 text-red-300 text-xs text-center font-medium"></div>
 
-                        <button type="submit" id="btn-gate-verify" class="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl text-sm shadow-lg shadow-blue-600/25 transition-all">
+                        <button type="submit" id="btn-gate-verify" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl text-sm shadow-lg shadow-blue-600/30 transition-all active:scale-[0.99]">
                             <i class="fas fa-unlock-alt mr-2"></i>Verify &amp; View Exams
                         </button>
                     </form>
@@ -482,23 +499,23 @@
                 </div>
 
                 <!-- Legend -->
-                <div class="px-3 py-2 border-b border-gray-100 bg-white shrink-0">
-                    <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[10px] text-gray-600">
-                        <div class="flex items-center gap-1.5">
-                            <span class="w-4 h-4 rounded bg-green-500 shrink-0 shadow-sm"></span>
-                            <span class="font-medium">Answered</span>
+                <div class="px-3.5 py-2.5 border-b border-gray-100 bg-white shrink-0">
+                    <div class="grid grid-cols-2 gap-x-3 gap-y-2 text-[10px] text-gray-600">
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 st-answered inline-block shrink-0"></span>
+                            <span class="font-semibold">Answered</span>
                         </div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="w-4 h-4 rounded bg-red-500 shrink-0 shadow-sm"></span>
-                            <span class="font-medium">Not Answered</span>
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 st-not-answered inline-block shrink-0"></span>
+                            <span class="font-semibold">Not Answered</span>
                         </div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="w-4 h-4 rounded border border-gray-300 bg-gray-100 shrink-0"></span>
-                            <span class="font-medium">Not Visited</span>
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 rounded border border-gray-300 bg-slate-100 shrink-0"></span>
+                            <span class="font-semibold">Not Visited</span>
                         </div>
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-2">
                             <span class="w-4 h-4 rounded-full bg-purple-500 shrink-0 shadow-sm"></span>
-                            <span class="font-medium">Marked</span>
+                            <span class="font-semibold">Marked</span>
                         </div>
                     </div>
                 </div>

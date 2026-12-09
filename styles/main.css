@@ -93,34 +93,56 @@ input, textarea {
 .animate-scale-in      { animation: scaleIn 0.3s ease both; }
 
 /* =============================================
-   SETUP SCREEN — PAPER GRID
+   SETUP SCREEN — PAPER GRID & GLASSMORPHISM
    ============================================= */
 #screen-setup {
-  background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 60%, #090d16 100%);
+  background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37, 99, 235, 0.22) 0%, transparent 65%),
+              radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.14) 0%, transparent 45%),
+              linear-gradient(180deg, #0b1120 0%, #090d16 100%);
   min-height: 100vh;
 }
 
 /* Subtle dot mesh background */
 #screen-setup::before {
   content: '';
-  position: absolute; inset: 0;
+  position: fixed; inset: 0;
   background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background-size: 26px 26px;
   pointer-events: none;
+}
+
+.glass-header-bar {
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+}
+
+.hero-card-glow {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(23, 37, 84, 0.55) 55%, rgba(15, 23, 42, 0.95) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.18);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.gate-card-glow {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(11, 17, 32, 0.96) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.22);
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 /* Paper Cards */
 .paper-card {
   border-radius: 20px;
-  transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease;
   position: relative;
   overflow: hidden;
-  background: rgba(15, 23, 42, 0.7);
-  backdrop-filter: blur(12px);
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 .paper-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-4px);
 }
 
 /* Unlocked card */
@@ -585,8 +607,34 @@ input, textarea {
    ADMIN DASHBOARD STYLES
    ============================================= */
 #screen-admin {
-  background-color: #0f172a;
+  background: radial-gradient(ellipse 70% 40% at 80% 0%, rgba(37, 99, 235, 0.08), transparent 60%), #090e1a;
   color: #e2e8f0;
+}
+
+.admin-sidebar {
+  background: rgba(15, 23, 42, 0.92);
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+@media (max-width: 768px) {
+  .admin-workspace {
+    flex-direction: column;
+  }
+  .admin-sidebar {
+    width: 100% !important;
+    flex-direction: row !important;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 8px 12px !important;
+    gap: 6px !important;
+  }
+  .admin-sidebar-btn {
+    width: auto !important;
+    white-space: nowrap;
+    padding: 8px 12px !important;
+    font-size: 0.78rem !important;
+  }
 }
 
 .admin-sidebar-btn {
@@ -595,46 +643,56 @@ input, textarea {
   gap: 10px;
   width: 100%;
   padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 0.85rem;
+  border-radius: 11px;
+  font-size: 0.84rem;
   font-weight: 600;
   color: #94a3b8;
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
   text-align: left;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   cursor: pointer;
 }
 .admin-sidebar-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.05);
   color: #f8fafc;
 }
 .admin-sidebar-btn.active {
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  border-color: rgba(147, 197, 253, 0.25);
+  box-shadow: 0 6px 18px -4px rgba(37, 99, 235, 0.45);
 }
 
 .admin-card {
-  background: #1e293b;
+  background: rgba(30, 41, 59, 0.72);
+  backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px -8px rgba(0, 0, 0, 0.35);
 }
 
 .admin-stat-widget {
-  background: linear-gradient(135deg, #1e293b 0%, #172554 100%);
-  border: 1px solid rgba(59, 130, 246, 0.2);
-  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
   padding: 18px;
   position: relative;
   overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.admin-stat-widget:hover {
+  transform: translateY(-2px);
+  border-color: rgba(96, 165, 250, 0.28);
 }
 .admin-stat-widget::before {
   content: '';
   position: absolute; top: 0; left: 0; right: 0; height: 3px;
   background: linear-gradient(90deg, #3b82f6, #60a5fa);
 }
+.stat-accent-emerald::before { background: linear-gradient(90deg, #10b981, #34d399); }
+.stat-accent-indigo::before  { background: linear-gradient(90deg, #6366f1, #a78bfa); }
+.stat-accent-amber::before   { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
 
 .katex-preview-box {
   background: #0f172a;

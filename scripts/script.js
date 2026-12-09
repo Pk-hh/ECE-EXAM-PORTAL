@@ -1063,23 +1063,30 @@
 
             if (prev) {
                 const maxDisplay = prev.maxScore || paperMaxMarks || 100;
+                const pct = maxDisplay > 0 ? Math.max(0, Math.min(100, Math.round((prev.score / maxDisplay) * 100))) : 0;
                 return `
-                <div class="paper-card paper-card-completed p-4 relative group shadow-lg flex flex-col justify-between" data-pid="${pid}">
+                <div class="paper-card paper-card-completed p-5 relative group shadow-lg flex flex-col justify-between" data-pid="${pid}">
                     <div>
-                        <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center justify-between mb-3">
                             <span class="tag-completed"><i class="fas fa-check-circle mr-1"></i>COMPLETED</span>
-                            <div class="flex items-center gap-1">
+                            <div class="flex items-center gap-1.5">
                                 ${accessBadge}
-                                <span class="text-[10px] text-emerald-300 font-mono">Paper ${displayNum}</span>
+                                <span class="text-[10px] text-emerald-300/90 font-mono bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-500/20">Paper ${displayNum}</span>
                             </div>
                         </div>
-                        <h3 class="text-white text-base font-bold mb-2">${escapeHtml(paperData.title || ('Brisance Exam ' + displayNum))}</h3>
+                        <h3 class="text-white text-base font-extrabold leading-snug mb-2">${escapeHtml(paperData.title || ('Brisance Exam ' + displayNum))}</h3>
                         <div class="flex flex-wrap gap-1.5 mb-3">${subjectPillsHtml}</div>
-                        <div class="mb-3 bg-slate-900/60 rounded-xl p-2.5 border border-emerald-500/20">
-                            <div class="text-slate-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Score Achieved</div>
-                            <div class="flex items-baseline space-x-1.5">
+                        <div class="mb-4 bg-slate-950/65 rounded-xl p-3 border border-emerald-500/20">
+                            <div class="flex items-center justify-between text-[10px] uppercase font-bold tracking-wider mb-1">
+                                <span class="text-slate-400">Score Achieved</span>
+                                <span class="text-emerald-300 font-mono">${pct}%</span>
+                            </div>
+                            <div class="flex items-baseline space-x-1.5 mb-2">
                                 <span class="text-2xl font-black ${prev.score >= 0 ? 'text-emerald-400' : 'text-red-400'}">${prev.score}</span>
                                 <span class="text-xs text-slate-500 font-medium">/ ${maxDisplay}</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full" style="width:${pct}%"></div>
                             </div>
                         </div>
                     </div>
@@ -1087,17 +1094,23 @@
                 </div>`;
             } else {
                 return `
-                <div class="paper-card paper-card-unlocked p-4 relative group cursor-pointer flex flex-col justify-between" data-pid="${pid}">
+                <div class="paper-card paper-card-unlocked p-5 relative group cursor-pointer flex flex-col justify-between" data-pid="${pid}">
                     <div>
-                        <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center justify-between mb-3">
                             <span class="tag-unlocked"><i class="fas fa-unlock-alt mr-1"></i>AVAILABLE</span>
-                            <div class="flex items-center gap-1">
+                            <div class="flex items-center gap-1.5">
                                 ${accessBadge}
-                                <span class="text-[10px] text-blue-300 font-mono">Paper ${displayNum}</span>
+                                <span class="text-[10px] text-blue-300/90 font-mono bg-blue-950/60 px-2 py-0.5 rounded-md border border-blue-500/20">Paper ${displayNum}</span>
                             </div>
                         </div>
-                        <h3 class="text-white text-base font-bold mb-1">${escapeHtml(paperData.title || ('Brisance Exam ' + displayNum))}</h3>
-                        <p class="text-slate-400 text-xs mb-3 font-normal">${totalQ} Questions &bull; ${marksLabel} &bull; ${paperData.durationMinutes || 90} mins</p>
+                        <h3 class="text-white text-base font-extrabold leading-snug mb-2 group-hover:text-blue-200 transition-colors">${escapeHtml(paperData.title || ('Brisance Exam ' + displayNum))}</h3>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mb-3 font-medium">
+                            <span class="inline-flex items-center gap-1"><i class="fas fa-list-ol text-blue-400/80 text-[10px]"></i>${totalQ} Qs</span>
+                            <span>&bull;</span>
+                            <span class="inline-flex items-center gap-1"><i class="far fa-clock text-indigo-400/80 text-[10px]"></i>${paperData.durationMinutes || 90}m</span>
+                            <span>&bull;</span>
+                            <span>${marksLabel}</span>
+                        </div>
                         <div class="flex flex-wrap gap-1.5 mb-4">${subjectPillsHtml}</div>
                     </div>
                     <button class="btn-start-test"><i class="fas fa-play mr-1.5 text-xs"></i>Start Exam</button>
@@ -1736,7 +1749,11 @@
             const h = Math.floor(Math.max(0, STATE.timeRemaining) / 3600);
             const m = Math.floor((Math.max(0, STATE.timeRemaining) % 3600) / 60);
             const s = Math.max(0, STATE.timeRemaining) % 60;
-            document.getElementById('timer-display').innerText = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            const timerEl = document.getElementById('timer-display');
+            if (timerEl) {
+                timerEl.innerText = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                timerEl.classList.toggle('timer-warning', STATE.timeRemaining <= 300);
+            }
         }, 1000);
     }
 

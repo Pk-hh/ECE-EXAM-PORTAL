@@ -124,9 +124,9 @@
         </header>
 
         <!-- Admin Workspace Layout (Sidebar + Main Tabs) -->
-        <div class="flex flex-1 overflow-hidden">
+        <div class="flex flex-1 overflow-hidden admin-workspace">
             <!-- Sidebar -->
-            <aside class="w-56 bg-slate-900/90 border-r border-slate-800 p-3 flex flex-col gap-1 shrink-0 overflow-y-auto custom-scroll">
+            <aside class="admin-sidebar w-56 md:w-60 p-3 flex flex-col gap-1.5 shrink-0 overflow-y-auto custom-scroll">
                 <button data-admin-tab="overview" class="admin-sidebar-btn active">
                     <i class="fas fa-chart-pie w-4 text-blue-400"></i> Overview
                 </button>
@@ -148,13 +148,16 @@
             </aside>
 
             <!-- Main Content Area -->
-            <main class="flex-1 overflow-y-auto custom-scroll p-4 md:p-6 bg-slate-950">
+            <main class="flex-1 overflow-y-auto custom-scroll p-4 md:p-6">
 
                 <!-- TAB 1: OVERVIEW -->
                 <div id="admin-view-overview" class="space-y-6">
                     <div class="flex items-center justify-between">
-                        <h2 class="text-xl font-black text-white">Platform Analytics</h2>
-                        <button id="btn-refresh-overview" class="text-xs text-slate-300 hover:text-white bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
+                        <div>
+                            <h2 class="text-xl font-black text-white">Platform Analytics</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Live exam activity, candidate performance, and proctoring health</p>
+                        </div>
+                        <button id="btn-refresh-overview" class="text-xs text-slate-200 hover:text-white bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 px-3.5 py-2 rounded-xl transition inline-flex items-center gap-1.5 shadow-sm">
                             <i class="fas fa-sync-alt text-blue-400"></i> Refresh
                         </button>
                     </div>
@@ -162,34 +165,46 @@
                     <!-- Metrics Grid -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="admin-stat-widget">
-                            <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Total Submissions</div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">Total Submissions</span>
+                                <span class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center text-xs"><i class="fas fa-check-double"></i></span>
+                            </div>
                             <div class="text-3xl font-black text-white" id="stat-total-subs">0</div>
                             <div class="text-[11px] text-blue-400 mt-2 flex items-center gap-1">
-                                <i class="fas fa-check-double"></i> Completed Exams
+                                Completed Exams
                             </div>
                         </div>
 
-                        <div class="admin-stat-widget">
-                            <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Average Score</div>
+                        <div class="admin-stat-widget stat-accent-emerald">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">Average Score</span>
+                                <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xs"><i class="fas fa-chart-line"></i></span>
+                            </div>
                             <div class="text-3xl font-black text-emerald-400" id="stat-avg-score">0%</div>
                             <div class="text-[11px] text-emerald-400 mt-2 flex items-center gap-1" id="stat-avg-sub">
                                 <i class="fas fa-chart-line"></i> Overall Performance
                             </div>
                         </div>
 
-                        <div class="admin-stat-widget">
-                            <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Active Papers</div>
+                        <div class="admin-stat-widget stat-accent-indigo">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">Active Papers</span>
+                                <span class="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-xs"><i class="fas fa-book"></i></span>
+                            </div>
                             <div class="text-3xl font-black text-indigo-400" id="stat-total-papers">0</div>
                             <div class="text-[11px] text-indigo-400 mt-2 flex items-center gap-1" id="stat-total-students-sub">
-                                <i class="fas fa-book"></i> ECE Exam Sets
+                                <i class="fas fa-book"></i> Brisance Exam Sets
                             </div>
                         </div>
 
-                        <div class="admin-stat-widget">
-                            <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Security Flags</div>
+                        <div class="admin-stat-widget stat-accent-amber">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">Security Flags</span>
+                                <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-xs"><i class="fas fa-shield-alt"></i></span>
+                            </div>
                             <div class="text-3xl font-black text-amber-400" id="stat-total-vios">0</div>
                             <div class="text-[11px] text-amber-400 mt-2 flex items-center gap-1">
-                                <i class="fas fa-shield-alt"></i> Proctoring Alerts
+                                Proctoring Alerts
                             </div>
                         </div>
                     </div>
