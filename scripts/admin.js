@@ -856,7 +856,7 @@
             if (!paper) return;
             title.innerText = `Edit Paper #${paperId} Settings & Access`;
             document.getElementById('pe-paper-id').value = paperId;
-            document.getElementById('pe-title').value = paper.title || `ECE Exam Paper ${paperId}`;
+            document.getElementById('pe-title').value = paper.title || `Brisance Exam Paper ${paperId}`;
             document.getElementById('pe-duration').value = paper.durationMinutes || 90;
             document.getElementById('pe-num-id').value = paperId;
             document.getElementById('pe-num-id').disabled = true;
@@ -874,7 +874,7 @@
             const nextId = existingOrder.length > 0 ? Math.max(...existingOrder) + 1 : 1;
             title.innerText = "Create New ECE Exam Paper";
             document.getElementById('pe-paper-id').value = '';
-            document.getElementById('pe-title').value = `ECE Mock Exam ${nextId}`;
+            document.getElementById('pe-title').value = `Brisance Exam ${nextId}`;
             document.getElementById('pe-duration').value = 90;
             document.getElementById('pe-num-id').value = nextId;
             document.getElementById('pe-num-id').disabled = false;
@@ -958,7 +958,7 @@
         const order = getPaperOrder();
         const defaultId = ADMIN_STATE.selectedPaperId || (order.length > 0 ? Math.max(...order) + 1 : 1);
         document.getElementById('sheet-target-paper-id').value = defaultId;
-        document.getElementById('sheet-target-title').value = `ECE Mock Paper ${defaultId}`;
+        document.getElementById('sheet-target-title').value = `Brisance Exam Paper ${defaultId}`;
         document.getElementById('sheet-paste-area').value = '';
         document.getElementById('sheet-parse-status').classList.add('hidden');
         document.getElementById('modal-sheet-import').classList.remove('hidden');
@@ -1158,7 +1158,7 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
     async function saveSheetImport() {
         const raw = document.getElementById('sheet-paste-area').value.trim();
         const paperId = parseInt(document.getElementById('sheet-target-paper-id').value, 10) || 1;
-        const paperTitle = document.getElementById('sheet-target-title').value.trim() || `ECE Mock Paper ${paperId}`;
+        const paperTitle = document.getElementById('sheet-target-title').value.trim() || `Brisance Exam Paper ${paperId}`;
         const questions = parseSheetText(raw);
 
         if (questions.length === 0) {
@@ -1524,7 +1524,7 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
         if (!sub) return;
 
         document.getElementById('sub-view-candidate').innerText = `Candidate: ${sub.candidateId || 'Student'}`;
-        document.getElementById('sub-view-meta').innerText = `${sub.paperTitle || 'ECE Exam'} • Score: ${sub.score}/${sub.maxScore || 100} • ${sub.correct || 0} Correct, ${sub.wrong || 0} Incorrect`;
+        document.getElementById('sub-view-meta').innerText = `${sub.paperTitle || 'Brisance Exam'} • Score: ${sub.score}/${sub.maxScore || 100} • ${sub.correct || 0} Correct, ${sub.wrong || 0} Incorrect`;
 
         const cont = document.getElementById('sub-view-answers');
         if (cont) {

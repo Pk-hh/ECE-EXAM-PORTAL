@@ -543,7 +543,7 @@
                     <i class="fas fa-lock text-xl text-amber-400"></i>
                 </div>
                 <h4 class="text-white font-bold text-base mb-1">No Tests Assigned</h4>
-                <p class="text-xs text-slate-400 max-w-md mx-auto">There are currently no mock exams assigned to Roll Number <span class="text-blue-300 font-mono font-bold">${escapeHtml(cleanId)}</span>. Please contact your ECE examination coordinator for access.</p>
+                <p class="text-xs text-slate-400 max-w-md mx-auto">There are currently no exams assigned to Roll Number <span class="text-blue-300 font-mono font-bold">${escapeHtml(cleanId)}</span>. Please contact your examination coordinator for access.</p>
             </div>`;
             return;
         }
@@ -598,7 +598,7 @@
                                 <span class="text-[10px] text-emerald-300 font-mono">Paper ${displayNum}</span>
                             </div>
                         </div>
-                        <h3 class="text-white text-base font-bold mb-2">${escapeHtml(paperData.title || ('ECE Exam ' + displayNum))}</h3>
+                        <h3 class="text-white text-base font-bold mb-2">${escapeHtml(paperData.title || ('Brisance Exam ' + displayNum))}</h3>
                         <div class="flex flex-wrap gap-1.5 mb-3">${subjectPillsHtml}</div>
                         <div class="mb-3 bg-slate-900/60 rounded-xl p-2.5 border border-emerald-500/20">
                             <div class="text-slate-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Score Achieved</div>
@@ -621,7 +621,7 @@
                                 <span class="text-[10px] text-blue-300 font-mono">Paper ${displayNum}</span>
                             </div>
                         </div>
-                        <h3 class="text-white text-base font-bold mb-1">${escapeHtml(paperData.title || ('ECE Exam ' + displayNum))}</h3>
+                        <h3 class="text-white text-base font-bold mb-1">${escapeHtml(paperData.title || ('Brisance Exam ' + displayNum))}</h3>
                         <p class="text-slate-400 text-xs mb-3 font-normal">${totalQ} Questions &bull; ${marksLabel} &bull; ${paperData.durationMinutes || 90} mins</p>
                         <div class="flex flex-wrap gap-1.5 mb-4">${subjectPillsHtml}</div>
                     </div>
@@ -1212,7 +1212,7 @@
                     candidateId: CURRENT_CANDIDATE_ID,
                     studentName: CURRENT_STUDENT_PROFILE ? CURRENT_STUDENT_PROFILE.name : CURRENT_CANDIDATE_ID,
                     paperId: STATE.paper ? STATE.paper.id : 'N/A',
-                    paperTitle: STATE.paper ? STATE.paper.title : 'ECE Exam',
+                    paperTitle: STATE.paper ? STATE.paper.title : 'Brisance Exam',
                     score: score,
                     correct: correct,
                     wrong: wrong,
@@ -1300,7 +1300,7 @@
                 FirebaseService.logViolation({
                     candidateId: CURRENT_CANDIDATE_ID,
                     paperId: STATE.paper ? STATE.paper.id : 'N/A',
-                    paperTitle: STATE.paper ? STATE.paper.title : 'ECE Exam',
+                    paperTitle: STATE.paper ? STATE.paper.title : 'Brisance Exam',
                     warningCount: STATE.warnings,
                     violationType: document.hidden ? 'Tab Switch / Browser Minimized' : 'Window Focus Lost / Desktop Interaction'
                 });
