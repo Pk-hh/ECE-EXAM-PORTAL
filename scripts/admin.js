@@ -452,12 +452,16 @@
                 recentSubsCont.innerHTML = subs.slice(0, 5).map(s => {
                     const timeStr = s.timestamp ? new Date(s.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent';
                     const maxS = s.maxScore || 100;
+                    const displayLabel = (s.studentName && s.studentName !== s.candidateId)
+                        ? `${s.studentName} (${s.candidateId})`
+                        : (s.candidateId || 'Candidate');
+                    const avatarChar = (s.studentName || s.candidateId || 'S').charAt(0).toUpperCase();
                     return `
                     <div class="p-2.5 bg-slate-900/70 rounded-xl flex items-center justify-between border border-slate-800">
                         <div class="flex items-center gap-2">
-                            <div class="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-[10px]">${escapeHtml((s.candidateId || 'S').charAt(0))}</div>
+                            <div class="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-[10px]">${escapeHtml(avatarChar)}</div>
                             <div>
-                                <div class="font-bold text-white">${escapeHtml(s.candidateId || 'Candidate')} &bull; ${escapeHtml(s.paperTitle || ('Paper ' + s.paperId))}</div>
+                                <div class="font-bold text-white">${escapeHtml(displayLabel)} &bull; ${escapeHtml(s.paperTitle || ('Paper ' + s.paperId))}</div>
                                 <div class="text-[10px] text-slate-500">${timeStr} &bull; ${s.correct || 0} Correct, ${s.wrong || 0} Wrong</div>
                             </div>
                         </div>
@@ -1444,9 +1448,12 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
 
         tbody.innerHTML = subs.map(s => {
             const dateStr = s.timestamp ? new Date(s.timestamp).toLocaleString() : 'N/A';
+            const studentLabel = (s.studentName && s.studentName !== s.candidateId)
+                ? `${s.studentName} (${s.candidateId})`
+                : (s.candidateId || 'Candidate');
             return `
             <tr>
-                <td class="font-bold text-white flex items-center gap-1.5"><i class="fas fa-user-circle text-blue-400"></i> ${escapeHtml(s.candidateId || 'Candidate')}</td>
+                <td class="font-bold text-white flex items-center gap-1.5"><i class="fas fa-user-circle text-blue-400"></i> ${escapeHtml(studentLabel)}</td>
                 <td class="text-slate-300 text-xs">${escapeHtml(s.paperTitle || ('Paper ' + s.paperId))}</td>
                 <td class="font-mono font-bold text-sm ${s.score >= 0 ? 'text-emerald-400' : 'text-red-400'}">${s.score} / ${s.maxScore || 100}</td>
                 <td class="text-emerald-400 font-bold text-xs">${s.correct || 0}</td>
@@ -1483,7 +1490,10 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
         if (!sub) return;
 
         document.getElementById('res-edit-id').value = subId;
-        document.getElementById('res-edit-candidate').value = `${sub.candidateId || 'Candidate'} • ${sub.paperTitle || ('Paper ' + sub.paperId)}`;
+        const candLabel = (sub.studentName && sub.studentName !== sub.candidateId)
+            ? `${sub.studentName} (${sub.candidateId})`
+            : (sub.candidateId || 'Candidate');
+        document.getElementById('res-edit-candidate').value = `${candLabel} • ${sub.paperTitle || ('Paper ' + sub.paperId)}`;
         document.getElementById('res-edit-score').value = sub.score !== undefined ? sub.score : 0;
         document.getElementById('res-edit-correct').value = sub.correct !== undefined ? sub.correct : 0;
         document.getElementById('res-edit-wrong').value = sub.wrong !== undefined ? sub.wrong : 0;
@@ -1523,7 +1533,10 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
         const sub = subs.find(s => s.id === subId);
         if (!sub) return;
 
-        document.getElementById('sub-view-candidate').innerText = `Candidate: ${sub.candidateId || 'Student'}`;
+        const candLabel = (sub.studentName && sub.studentName !== sub.candidateId)
+            ? `${sub.studentName} (${sub.candidateId})`
+            : (sub.candidateId || 'Student');
+        document.getElementById('sub-view-candidate').innerText = `Candidate: ${candLabel}`;
         document.getElementById('sub-view-meta').innerText = `${sub.paperTitle || 'Brisance Exam'} • Score: ${sub.score}/${sub.maxScore || 100} • ${sub.correct || 0} Correct, ${sub.wrong || 0} Incorrect`;
 
         const cont = document.getElementById('sub-view-answers');

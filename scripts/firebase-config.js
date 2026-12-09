@@ -33,6 +33,25 @@ const FirebaseService = (function() {
     // -------------------------------------------------------
     // Internal helpers
     // -------------------------------------------------------
+    function resolveStudentName(st) {
+        if (!st) return "";
+        const raw = st.name || st.candidateName || st.CandidateName || st.studentName || st.StudentName || st.fullName || st.FullName || "";
+        const trimmed = String(raw).trim();
+        if (!trimmed || trimmed.toUpperCase() === String(st.candidateId || "").trim().toUpperCase()) return "";
+        return trimmed;
+    }
+
+    function normalizeStudentRecord(st, docId) {
+        const candidateId = String(st.candidateId || st.CandidateID || st.rollNo || docId || "").trim().toUpperCase();
+        const resolvedName = resolveStudentName({ ...st, candidateId });
+        return {
+            ...st,
+            id: st.id || docId || candidateId,
+            candidateId,
+            name: resolvedName || st.name || ""
+        };
+    }
+
     function getDeletedPapers() {
         try { return JSON.parse(localStorage.getItem(STORAGE_KEY_DELETED) || "[]").map(Number); }
         catch(e) { return []; }
@@ -356,7 +375,7 @@ const FirebaseService = (function() {
             if (this.isOnline()) {
                 try {
                     const snap = await db.collection("students").get();
-                    snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+                    snap.forEach(doc => list.push(normalizeStudentRecord(doc.data(), doc.id)));
                 } catch(e) { console.warn("Firestore getStudents error:", e.message); }
             }
 
@@ -364,8 +383,9 @@ const FirebaseService = (function() {
             try {
                 const local = JSON.parse(localStorage.getItem(STORAGE_KEY_STUDENTS) || "[]");
                 local.forEach(st => {
-                    if (!list.some(r => String(r.candidateId).toUpperCase() === String(st.candidateId).toUpperCase())) {
-                        list.push(st);
+                    const norm = normalizeStudentRecord(st, st.candidateId);
+                    if (norm.candidateId && !list.some(r => String(r.candidateId).toUpperCase() === norm.candidateId)) {
+                        list.push(norm);
                     }
                 });
             } catch(e) {}
@@ -424,8 +444,9 @@ const FirebaseService = (function() {
             return true;
         },
 
-        verifyCandidateId: async function(candidateId) {
+        verifyCandidateId: async function(candidateId, providedName) {
             const cleanId = String(candidateId || "").trim().toUpperCase();
+            const cleanName = String(providedName || "").trim();
             if (!cleanId || cleanId.length < 3 || cleanId === "JEEPREMIUM" || cleanId === "ADMIN" || cleanId === "ADMIN123") {
                 return { verified: false, reason: "Please enter a valid Student Roll Number / Candidate ID." };
             }
@@ -439,13 +460,33 @@ const FirebaseService = (function() {
                         reason: `Roll Number "${cleanId}" is not registered in the authorized student whitelist. Please contact your ECE coordinator.`
                     };
                 }
-                return { verified: true, student: matched, whitelistEnforced: true };
+                const resolvedName = resolveStudentName(matched) || cleanName;
+                if (!resolvedName) {
+                    return {
+                        verified: false,
+                        needsName: true,
+                        reason: "Please enter your Full Name to continue."
+                    };
+                }
+                return {
+                    verified: true,
+                    student: { ...matched, candidateId: cleanId, name: resolvedName },
+                    whitelistEnforced: true
+                };
             }
 
-            // No whitelist configured yet: allow Roll No identification for public/PIN papers
+            // No whitelist configured yet: require a student name so sidebar/submissions always show the real name
+            if (!cleanName || cleanName.length < 2) {
+                return {
+                    verified: false,
+                    needsName: true,
+                    reason: "Please enter your Full Name along with your Roll Number."
+                };
+            }
+
             return {
                 verified: true,
-                student: { candidateId: cleanId, name: cleanId, allowedPapers: "ALL", batch: "ECE" },
+                student: { candidateId: cleanId, name: cleanName, allowedPapers: "ALL", batch: "ECE" },
                 whitelistEnforced: false
             };
         },
