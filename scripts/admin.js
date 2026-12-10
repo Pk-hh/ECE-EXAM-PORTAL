@@ -912,8 +912,13 @@
             document.getElementById('pe-duration').value = paper.durationMinutes || 90;
             document.getElementById('pe-num-id').value = paperId;
             document.getElementById('pe-num-id').disabled = true;
-            document.getElementById('pe-marks-correct').value = typeof paper.marksCorrect === 'number' ? paper.marksCorrect : 4;
-            document.getElementById('pe-marks-negative').value = typeof paper.marksNegative === 'number' ? paper.marksNegative : -1;
+            const firstQ = (paper.sections || []).flatMap(s => s.questions || [])[0];
+            const paperPos = typeof paper.marksCorrect === 'number' ? paper.marksCorrect : (firstQ && typeof firstQ.marksCorrect === 'number' ? firstQ.marksCorrect : 4);
+            const paperNeg = typeof paper.marksNegative === 'number' ? paper.marksNegative : (firstQ && typeof firstQ.marksNegative === 'number' ? firstQ.marksNegative : -1);
+            document.getElementById('pe-marks-correct').value = firstQ && typeof firstQ.marksCorrect === 'number' ? firstQ.marksCorrect : paperPos;
+            document.getElementById('pe-marks-negative').value = firstQ && typeof firstQ.marksNegative === 'number' ? firstQ.marksNegative : paperNeg;
+            const applyAllEl = document.getElementById('pe-apply-marks-all');
+            if (applyAllEl) applyAllEl.checked = false;
 
             const mode = paper.accessMode || "PUBLIC";
             document.getElementById('pe-access-mode').value = mode;
@@ -970,6 +975,16 @@
         paper.accessMode = accessMode;
         paper.accessPin = accessPin;
         paper.allowedCandidates = allowedCandidates;
+
+        const applyAllEl = document.getElementById('pe-apply-marks-all');
+        if (applyAllEl && applyAllEl.checked && Array.isArray(paper.sections)) {
+            paper.sections.forEach(sec => {
+                (sec.questions || []).forEach(q => {
+                    q.marksCorrect = marksCorrect;
+                    q.marksNegative = marksNegative;
+                });
+            });
+        }
 
         await FirebaseService.savePaper(paper);
         ADMIN_STATE.selectedPaperId = paperId;
@@ -1235,12 +1250,14 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
         }));
 
         const existingPaper = getPaperById(paperId);
+        const importedPos = typeof questions[0]?.marksCorrect === 'number' ? questions[0].marksCorrect : (existingPaper?.marksCorrect ?? 4);
+        const importedNeg = typeof questions[0]?.marksNegative === 'number' ? questions[0].marksNegative : (existingPaper?.marksNegative ?? -1);
         const newPaper = {
             id: paperId,
             title: paperTitle,
             durationMinutes: durationMins,
-            marksCorrect: existingPaper?.marksCorrect ?? 4,
-            marksNegative: existingPaper?.marksNegative ?? -1,
+            marksCorrect: importedPos,
+            marksNegative: importedNeg,
             accessMode: existingPaper?.accessMode || "PUBLIC",
             accessPin: existingPaper?.accessPin || "",
             allowedCandidates: existingPaper?.allowedCandidates || [],

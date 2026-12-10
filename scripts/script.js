@@ -951,6 +951,54 @@
         return order;
     }
 
+    function getPaperMarkingSummary(paper) {
+        const fallbackPos = (paper && typeof paper.marksCorrect === 'number') ? paper.marksCorrect : 4;
+        const fallbackNeg = (paper && typeof paper.marksNegative === 'number') ? paper.marksNegative : -1;
+        const posSet = new Set();
+        const negSet = new Set();
+        let totalQ = 0;
+        let totalMaxScore = 0;
+        let sumSec = 0;
+
+        (paper?.sections || []).forEach(s => {
+            (s.questions || []).forEach(q => {
+                totalQ++;
+                sumSec += (q.timeLimitSec || 120);
+                const qPos = typeof q.marksCorrect === 'number' ? q.marksCorrect : fallbackPos;
+                const qNeg = typeof q.marksNegative === 'number' ? q.marksNegative : fallbackNeg;
+                posSet.add(qPos);
+                negSet.add(qNeg);
+                totalMaxScore += qPos;
+            });
+        });
+
+        const posVals = [...posSet].sort((a, b) => a - b);
+        const negVals = [...negSet].sort((a, b) => a - b);
+        const posUniform = posVals.length === 1 ? posVals[0] : (posVals.length === 0 ? fallbackPos : null);
+        const negUniform = negVals.length === 1 ? negVals[0] : (negVals.length === 0 ? fallbackNeg : null);
+
+        const posLabel = posUniform !== null
+            ? `+${posUniform}`
+            : `+${posVals[0]} to +${posVals[posVals.length - 1]}`;
+        const fmtNeg = (n) => n === 0 ? '0' : `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
+        const negLabel = negUniform !== null
+            ? fmtNeg(negUniform)
+            : `${fmtNeg(negVals[0])} to ${fmtNeg(negVals[negVals.length - 1])}`;
+
+        return {
+            totalQ,
+            totalMaxScore,
+            sumSec,
+            posLabel,
+            negLabel,
+            posUniform,
+            negUniform,
+            posSub: posUniform !== null ? `per question (Total ${totalMaxScore} marks)` : `varies per question (Total ${totalMaxScore} marks)`,
+            negSub: negUniform === 0 ? 'no negative marking' : (negUniform !== null ? 'per wrong answer' : 'varies per question'),
+            cardMarkingLabel: `${posLabel} / ${negLabel} Marking`
+        };
+    }
+
     async function renderPaperGrid() {
         const grid = document.getElementById('paper-grid');
         if (!grid || !CURRENT_CANDIDATE_ID) return;
@@ -1029,30 +1077,17 @@
             const paperData = generatePaperByID(pid);
             const accessMode = paperData.accessMode || "PUBLIC";
 
-            let totalQ = 0;
-            let paperMaxMarks = 0;
-            const defaultPos = typeof paperData.marksCorrect === 'number' ? paperData.marksCorrect : 4;
-            const defaultNeg = typeof paperData.marksNegative === 'number' ? paperData.marksNegative : -1;
-            const sectionNames = [];
-
-            if (paperData.sections && paperData.sections.length > 0) {
-                paperData.sections.forEach(s => {
-                    if (s.questions && s.questions.length > 0) {
-                        sectionNames.push(s.name);
-                        totalQ += s.questions.length;
-                        s.questions.forEach(q => {
-                            paperMaxMarks += typeof q.marksCorrect === 'number' ? q.marksCorrect : defaultPos;
-                        });
-                    }
-                });
-            }
+            const summary = getPaperMarkingSummary(paperData);
+            const totalQ = summary.totalQ;
+            const paperMaxMarks = summary.totalMaxScore;
+            const sectionNames = (paperData.sections || []).filter(s => s.questions && s.questions.length > 0).map(s => s.name);
 
             const subjectPillsHtml = sectionNames.length > 0
                 ? sectionNames.slice(0, 3).map(n => `<span class="subj-pill">${escapeHtml(n)}</span>`).join('') +
                   (sectionNames.length > 3 ? `<span class="subj-pill">+${sectionNames.length - 3} more</span>` : '')
                 : '<span class="subj-pill">ECE General</span>';
 
-            const marksLabel = `+${defaultPos} / ${defaultNeg >= 0 ? '+' : ''}${defaultNeg} Marking`;
+            const marksLabel = summary.cardMarkingLabel;
 
             let accessBadge = '';
             if (accessMode === 'PIN_PROTECTED') {
@@ -1208,21 +1243,9 @@
         STATE.tempPaper = generatePaperByID(id);
         if (!STATE.tempPaper) return;
 
-        let totalQ = 0;
-        let sumSec = 0;
-        let totalMaxScore = 0;
-        const defaultPos = typeof STATE.tempPaper.marksCorrect === 'number' ? STATE.tempPaper.marksCorrect : 4;
-        const defaultNeg = typeof STATE.tempPaper.marksNegative === 'number' ? STATE.tempPaper.marksNegative : -1;
-
-        (STATE.tempPaper.sections || []).forEach(s => {
-            const qs = s.questions || [];
-            totalQ += qs.length;
-            qs.forEach(q => {
-                sumSec += (q.timeLimitSec || 120);
-                const qPos = typeof q.marksCorrect === 'number' ? q.marksCorrect : defaultPos;
-                totalMaxScore += qPos;
-            });
-        });
+        const summary = getPaperMarkingSummary(STATE.tempPaper);
+        const totalQ = summary.totalQ;
+        const sumSec = summary.sumSec;
 
         const calcDurationMins = STATE.tempPaper.durationMinutes || Math.max(10, Math.ceil(sumSec / 60));
         STATE.tempPaper.durationMinutes = calcDurationMins;
@@ -1237,11 +1260,13 @@
         document.getElementById('inst-duration-sub').innerText = `${calcDurationMins} minutes total`;
 
         const instCorrect = document.getElementById('inst-marks-correct');
-        if (instCorrect) instCorrect.innerText = `+${defaultPos}`;
+        if (instCorrect) instCorrect.innerText = summary.posLabel;
         const instCorrectSub = document.getElementById('inst-marks-correct-sub');
-        if (instCorrectSub) instCorrectSub.innerText = `per question (Total ${totalMaxScore} marks)`;
+        if (instCorrectSub) instCorrectSub.innerText = summary.posSub;
         const instNegative = document.getElementById('inst-marks-negative');
-        if (instNegative) instNegative.innerText = defaultNeg === 0 ? '0' : `${defaultNeg > 0 ? '+' : '−'}${Math.abs(defaultNeg)}`;
+        if (instNegative) instNegative.innerText = summary.negLabel;
+        const instNegativeSub = document.getElementById('inst-marks-negative-sub');
+        if (instNegativeSub) instNegativeSub.innerText = summary.negSub;
 
         document.getElementById('screen-setup').classList.add('hidden');
         document.getElementById('screen-instructions').classList.remove('hidden');
@@ -1667,10 +1692,11 @@
         const maxScoreEl = document.getElementById('res-max-score');
         if (maxScoreEl) maxScoreEl.innerText = totalMaxScore || 100;
 
+        const paperSummary = getPaperMarkingSummary(STATE.paper);
         const resCorrectSub = document.getElementById('res-correct-sub');
-        if (resCorrectSub) resCorrectSub.innerText = `+${defaultPos} default marks`;
+        if (resCorrectSub) resCorrectSub.innerText = paperSummary.posUniform !== null ? `${paperSummary.posLabel} marks each` : 'Per-question marks';
         const resWrongSub = document.getElementById('res-wrong-sub');
-        if (resWrongSub) resWrongSub.innerText = defaultNeg === 0 ? 'No negative marking' : `${defaultNeg} default negative`;
+        if (resWrongSub) resWrongSub.innerText = paperSummary.negUniform === 0 ? 'No negative marking' : (paperSummary.negUniform !== null ? `${paperSummary.negLabel} mark each` : 'Per-question negative');
 
         const resTitle = document.getElementById('result-paper-title');
         if (resTitle && STATE.paper) resTitle.innerText = STATE.paper.title;
