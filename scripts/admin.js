@@ -168,6 +168,12 @@
             };
         }
 
+        const btnQuickPaper = document.getElementById('btn-quick-new-paper');
+        if (btnQuickPaper) btnQuickPaper.onclick = () => openPaperEditor(null);
+
+        const btnQuickStudent = document.getElementById('btn-quick-add-student');
+        if (btnQuickStudent) btnQuickStudent.onclick = () => openStudentEditor(null);
+
         // Sidebar tabs
         document.querySelectorAll('[data-admin-tab]').forEach(btn => {
             btn.onclick = () => switchAdminTab(btn.getAttribute('data-admin-tab'));
@@ -292,6 +298,28 @@
         if (formResEdit) formResEdit.onsubmit = saveModifiedResult;
         bindClick('btn-close-sub-view', () => document.getElementById('modal-submission-view').classList.add('hidden'));
         bindClick('btn-export-submissions', exportSubmissionsJSON);
+        bindClick('btn-export-submissions-xlsx', exportSubmissionsXLSX);
+        bindClick('btn-admin-export-paper', exportActivePaperXLSX);
+        bindClick('btn-export-students-xlsx', exportStudentsXLSX);
+
+        // Search & Filter listeners
+        const qSearch = document.getElementById('admin-question-search');
+        if (qSearch) qSearch.addEventListener('input', renderAdminQuestionsTable);
+
+        const stSearch = document.getElementById('admin-student-search');
+        if (stSearch) stSearch.addEventListener('input', renderAdminStudents);
+
+        const stBatch = document.getElementById('admin-student-batch-filter');
+        if (stBatch) stBatch.addEventListener('change', renderAdminStudents);
+
+        const subSearch = document.getElementById('admin-sub-search');
+        if (subSearch) subSearch.addEventListener('input', renderAdminSubmissions);
+
+        const subPaperFilter = document.getElementById('admin-sub-paper-filter');
+        if (subPaperFilter) subPaperFilter.addEventListener('change', renderAdminSubmissions);
+
+        const vioSearch = document.getElementById('admin-vio-search');
+        if (vioSearch) vioSearch.addEventListener('input', renderAdminViolations);
 
         // Violations
         bindClick('btn-clear-violations', clearViolationsLog);
@@ -537,6 +565,8 @@
             if (countEl) countEl.innerText = '0';
             const durEl = document.getElementById('admin-calc-duration');
             if (durEl) durEl.innerText = 'Est. Duration: 0 mins';
+            const summaryEl = document.getElementById('admin-subject-summary');
+            if (summaryEl) summaryEl.innerHTML = '';
             const tbody = document.getElementById('admin-questions-tbody');
             if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-slate-500 text-xs">No papers created yet. Click "New Paper" or "Import from Excel / Sheets" to create your first ECE exam paper.</td></tr>`;
             return;
@@ -563,17 +593,27 @@
         if (!tbody || !ADMIN_STATE.activePaperData) return;
 
         const filter = document.getElementById('admin-subject-filter')?.value || 'ALL';
+        const query = (document.getElementById('admin-question-search')?.value || '').trim().toLowerCase();
 
         let allQuestions = [];
         let totalDurationSec = 0;
+        const subjectCounts = {};
 
         (ADMIN_STATE.activePaperData.sections || []).forEach(sec => {
             (sec.questions || []).forEach((q, idx) => {
                 const targetSec = q.timeLimitSec || 120;
                 totalDurationSec += targetSec;
+                subjectCounts[sec.name] = (subjectCounts[sec.name] || 0) + 1;
                 allQuestions.push({ ...q, sectionName: sec.name, globalIdx: allQuestions.length, inSecIdx: idx, timeLimitSec: targetSec });
             });
         });
+
+        const summaryEl = document.getElementById('admin-subject-summary');
+        if (summaryEl) {
+            summaryEl.innerHTML = Object.entries(subjectCounts).map(([subj, cnt]) =>
+                `<span class="px-2 py-0.5 rounded text-[10px] font-semibold ${getSubjectBadgeClass(subj)}">${escapeHtml(subj)}: ${cnt}</span>`
+            ).join('');
+        }
 
         const calcDurationEl = document.getElementById('admin-calc-duration');
         if (calcDurationEl) {
@@ -584,12 +624,20 @@
         if (filter !== 'ALL') {
             allQuestions = allQuestions.filter(q => q.sectionName === filter);
         }
+        if (query) {
+            allQuestions = allQuestions.filter(q => {
+                const text = String(q.content || '').replace(/<[^>]*>?/gm, '').toLowerCase();
+                const subj = String(q.sectionName || '').toLowerCase();
+                const ans = String(q.answer || (q.answerHash ? deobfuscate(q.answerHash) : '')).toLowerCase();
+                return text.includes(query) || subj.includes(query) || ans.includes(query);
+            });
+        }
 
         const countEl = document.getElementById('admin-question-count');
         if (countEl) countEl.innerText = allQuestions.length;
 
         if (allQuestions.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-slate-500 text-xs">No questions in this paper yet. Click "Add Question" or import via Excel.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-slate-500 text-xs">${query ? 'No questions match your search.' : 'No questions in this paper yet. Click "Add Question" or import via Excel.'}</td></tr>`;
             return;
         }
 
@@ -1414,15 +1462,38 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
         if (!tbody) return;
 
         const students = await FirebaseService.getStudents();
-        const countEl = document.getElementById('admin-student-count');
-        if (countEl) countEl.innerText = students.length;
 
-        if (students.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500 text-xs">No authorized candidates registered yet. Click "Import from Excel / Sheets" or "Add Student".</td></tr>`;
+        // Populate batch filter options dynamically
+        const batchFilterEl = document.getElementById('admin-student-batch-filter');
+        let selectedBatch = 'ALL';
+        if (batchFilterEl) {
+            selectedBatch = batchFilterEl.value || 'ALL';
+            const batches = [...new Set(students.map(s => String(s.batch || '').trim()).filter(Boolean))].sort();
+            batchFilterEl.innerHTML = `<option value="ALL">All Batches</option>` +
+                batches.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            batchFilterEl.value = batches.includes(selectedBatch) ? selectedBatch : 'ALL';
+            selectedBatch = batchFilterEl.value;
+        }
+
+        const query = (document.getElementById('admin-student-search')?.value || '').trim().toLowerCase();
+        const filtered = students.filter(st => {
+            if (selectedBatch !== 'ALL' && String(st.batch || '').trim() !== selectedBatch) return false;
+            if (!query) return true;
+            return String(st.candidateId || '').toLowerCase().includes(query) ||
+                String(st.name || '').toLowerCase().includes(query) ||
+                String(st.batch || '').toLowerCase().includes(query) ||
+                String(st.email || '').toLowerCase().includes(query);
+        });
+
+        const countEl = document.getElementById('admin-student-count');
+        if (countEl) countEl.innerText = filtered.length === students.length ? students.length : `${filtered.length}/${students.length}`;
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500 text-xs">${students.length === 0 ? 'No authorized candidates registered yet. Click "Import from Excel / Sheets" or "Add Student".' : 'No students match your search/filter.'}</td></tr>`;
             return;
         }
 
-        tbody.innerHTML = students.map(st => `
+        tbody.innerHTML = filtered.map(st => `
             <tr>
                 <td class="font-bold text-white font-mono">${escapeHtml(st.candidateId)}</td>
                 <td class="text-slate-200 text-xs">${escapeHtml(st.name || '—')}</td>
@@ -1451,28 +1522,69 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
     }
 
     // 10. SUBMISSIONS & RESULTS
+    function formatDurationSec(totalSec) {
+        const sec = Math.max(0, parseInt(totalSec, 10) || 0);
+        if (!sec) return '—';
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${m}m ${String(s).padStart(2, '0')}s`;
+    }
+
+    function getFilteredSubmissions(subs) {
+        const query = (document.getElementById('admin-sub-search')?.value || '').trim().toLowerCase();
+        const paperFilter = document.getElementById('admin-sub-paper-filter')?.value || 'ALL';
+        return subs.filter(s => {
+            if (paperFilter !== 'ALL' && String(s.paperId) !== paperFilter) return false;
+            if (!query) return true;
+            return String(s.candidateId || '').toLowerCase().includes(query) ||
+                String(s.studentName || '').toLowerCase().includes(query) ||
+                String(s.paperTitle || '').toLowerCase().includes(query);
+        });
+    }
+
     async function renderAdminSubmissions() {
         const tbody = document.getElementById('admin-submissions-tbody');
         if (!tbody) return;
 
         const subs = await FirebaseService.getSubmissions();
-        if (subs.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-500 text-xs">No exam submissions recorded yet.</td></tr>`;
+
+        // Populate paper filter options
+        const paperFilterEl = document.getElementById('admin-sub-paper-filter');
+        if (paperFilterEl) {
+            const cur = paperFilterEl.value || 'ALL';
+            const paperMap = new Map();
+            subs.forEach(s => {
+                const pid = String(s.paperId ?? '');
+                if (pid && !paperMap.has(pid)) paperMap.set(pid, s.paperTitle || `Paper ${pid}`);
+            });
+            paperFilterEl.innerHTML = `<option value="ALL">All Papers</option>` +
+                Array.from(paperMap.entries()).map(([pid, title]) => `<option value="${escapeHtml(pid)}">${escapeHtml(title)}</option>`).join('');
+            paperFilterEl.value = paperMap.has(cur) ? cur : 'ALL';
+        }
+
+        const filtered = getFilteredSubmissions(subs);
+        const countEl = document.getElementById('admin-sub-count');
+        if (countEl) countEl.innerText = filtered.length;
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-500 text-xs">${subs.length === 0 ? 'No exam submissions recorded yet.' : 'No submissions match your filter.'}</td></tr>`;
             return;
         }
 
-        tbody.innerHTML = subs.map(s => {
+        tbody.innerHTML = filtered.map(s => {
             const dateStr = s.timestamp ? new Date(s.timestamp).toLocaleString() : 'N/A';
             const studentLabel = (s.studentName && s.studentName !== s.candidateId)
                 ? `${s.studentName} (${s.candidateId})`
                 : (s.candidateId || 'Candidate');
+            const maxS = Number(s.maxScore) || 100;
+            const pct = Math.round(((Number(s.score) || 0) / maxS) * 100);
             return `
             <tr>
-                <td class="font-bold text-white flex items-center gap-1.5"><i class="fas fa-user-circle text-blue-400"></i> ${escapeHtml(studentLabel)}</td>
+                <td class="font-bold text-white"><i class="fas fa-user-circle text-blue-400 mr-1.5"></i>${escapeHtml(studentLabel)}</td>
                 <td class="text-slate-300 text-xs">${escapeHtml(s.paperTitle || ('Paper ' + s.paperId))}</td>
-                <td class="font-mono font-bold text-sm ${s.score >= 0 ? 'text-emerald-400' : 'text-red-400'}">${s.score} / ${s.maxScore || 100}</td>
-                <td class="text-emerald-400 font-bold text-xs">${s.correct || 0}</td>
-                <td class="text-red-400 font-bold text-xs">${s.wrong || 0}</td>
+                <td class="font-mono font-bold text-sm ${s.score >= 0 ? 'text-emerald-400' : 'text-red-400'}">${s.score} / ${maxS} <span class="text-[10px] text-slate-400 font-normal">(${pct}%)</span></td>
+                <td class="text-xs font-semibold"><span class="text-emerald-400">${s.correct || 0}</span> <span class="text-slate-500">/</span> <span class="text-red-400">${s.wrong || 0}</span></td>
+                <td class="text-slate-400 text-xs font-mono">${formatDurationSec(s.timeTakenSeconds)}</td>
                 <td class="text-slate-400 text-xs">${dateStr}</td>
                 <td class="text-right whitespace-nowrap">
                     <button class="btn-view-sub text-blue-400 hover:text-blue-300 text-xs font-semibold px-2 py-1 bg-blue-500/10 rounded-lg border border-blue-500/20 mr-1" data-sub-id="${escapeHtml(s.id)}" title="View Answers">
@@ -1585,10 +1697,105 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(subs, null, 2));
         const a = document.createElement('a');
         a.setAttribute("href", dataStr);
-        a.setAttribute("download", `ece_exam_submissions_${Date.now()}.json`);
+        a.setAttribute("download", `brisance_exam_submissions_${Date.now()}.json`);
         document.body.appendChild(a);
         a.click();
         a.remove();
+    }
+
+    async function exportSubmissionsXLSX() {
+        const subs = getFilteredSubmissions(await FirebaseService.getSubmissions());
+        if (subs.length === 0) {
+            alert("No submissions to export.");
+            return;
+        }
+        const rows = [
+            ["Roll No", "Student Name", "Paper ID", "Paper Title", "Score", "Max Score", "Percentage", "Correct", "Wrong", "Time Taken (s)", "Submitted At", "Admin Notes"]
+        ];
+        subs.forEach(s => {
+            const maxS = Number(s.maxScore) || 100;
+            const pct = Math.round(((Number(s.score) || 0) / maxS) * 100);
+            rows.push([
+                s.candidateId || "",
+                s.studentName || "",
+                s.paperId || "",
+                s.paperTitle || "",
+                s.score ?? 0,
+                maxS,
+                pct + "%",
+                s.correct ?? 0,
+                s.wrong ?? 0,
+                s.timeTakenSeconds ?? 0,
+                s.timestamp ? new Date(s.timestamp).toLocaleString() : "",
+                s.adminNotes || ""
+            ]);
+        });
+        if (typeof XLSX === 'undefined') {
+            alert("Excel export library not loaded.");
+            return;
+        }
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Submissions");
+        XLSX.writeFile(wb, `brisance_submissions_${Date.now()}.xlsx`);
+    }
+
+    async function exportStudentsXLSX() {
+        const students = await FirebaseService.getStudents();
+        if (students.length === 0) {
+            alert("No students in whitelist to export.");
+            return;
+        }
+        const rows = [["CandidateID", "CandidateName", "AllowedPapers", "Batch", "Email"]];
+        students.forEach(st => {
+            rows.push([st.candidateId || "", st.name || "", st.allowedPapers || "ALL", st.batch || "", st.email || ""]);
+        });
+        if (typeof XLSX === 'undefined') {
+            alert("Excel export library not loaded.");
+            return;
+        }
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Students");
+        XLSX.writeFile(wb, `brisance_students_${Date.now()}.xlsx`);
+    }
+
+    function exportActivePaperXLSX() {
+        const paper = ADMIN_STATE.activePaperData;
+        if (!paper || !paper.sections || paper.sections.length === 0) {
+            alert("No active paper with questions to export.");
+            return;
+        }
+        const rows = [["Subject", "Type", "Section", "Question", "OptionA", "OptionB", "OptionC", "OptionD", "CorrectAnswer", "TimeSeconds", "ImageURL", "MarksCorrect", "MarksNegative"]];
+        paper.sections.forEach(sec => {
+            (sec.questions || []).forEach(q => {
+                const opts = q.options || [];
+                const ans = q.answer || (q.answerHash ? deobfuscate(q.answerHash) : '');
+                rows.push([
+                    sec.name || "",
+                    q.type || "MCQ",
+                    q.section || "Section A",
+                    q.content || "",
+                    opts[0] || "",
+                    opts[1] || "",
+                    opts[2] || "",
+                    opts[3] || "",
+                    ans,
+                    q.timeLimitSec || 120,
+                    q.imageUrl || q.image || "",
+                    typeof q.marksCorrect === 'number' ? q.marksCorrect : (paper.marksCorrect ?? 4),
+                    typeof q.marksNegative === 'number' ? q.marksNegative : (paper.marksNegative ?? -1)
+                ]);
+            });
+        });
+        if (typeof XLSX === 'undefined') {
+            alert("Excel export library not loaded.");
+            return;
+        }
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Questions");
+        XLSX.writeFile(wb, `paper_${paper.id}_questions.xlsx`);
     }
 
     // 11. SECURITY VIOLATIONS & SETTINGS
@@ -1597,12 +1804,19 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
         if (!tbody) return;
 
         const vios = await FirebaseService.getViolations();
-        if (vios.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-500 text-xs">No proctoring violations recorded. Clean session record!</td></tr>`;
+        const query = (document.getElementById('admin-vio-search')?.value || '').trim().toLowerCase();
+        const filtered = query ? vios.filter(v =>
+            String(v.candidateId || '').toLowerCase().includes(query) ||
+            String(v.paperTitle || '').toLowerCase().includes(query) ||
+            String(v.violationType || '').toLowerCase().includes(query)
+        ) : vios;
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-500 text-xs">${vios.length === 0 ? 'No proctoring violations recorded. Clean session record!' : 'No violations match your filter.'}</td></tr>`;
             return;
         }
 
-        tbody.innerHTML = vios.map(v => {
+        tbody.innerHTML = filtered.map(v => {
             const dateStr = v.timestamp ? new Date(v.timestamp).toLocaleString() : 'N/A';
             return `
             <tr>

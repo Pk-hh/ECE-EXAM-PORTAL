@@ -150,14 +150,22 @@
 
                 <!-- TAB 1: OVERVIEW -->
                 <div id="admin-view-overview" class="space-y-6">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between flex-wrap gap-3">
                         <div>
-                            <h2 class="text-xl font-black text-white">Platform Analytics</h2>
-                            <p class="text-xs text-slate-400 mt-0.5">Live exam activity, candidate performance, and proctoring health</p>
+                            <h2 class="text-xl font-bold text-white">Platform Analytics</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Live exam activity, candidate performance, and proctoring logs</p>
                         </div>
-                        <button id="btn-refresh-overview" class="text-xs text-slate-200 hover:text-white bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 px-3.5 py-2 rounded-xl transition inline-flex items-center gap-1.5 shadow-sm">
-                            <i class="fas fa-sync-alt text-blue-400"></i> Refresh
-                        </button>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button id="btn-quick-new-paper" class="text-xs text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg font-semibold transition inline-flex items-center gap-1.5">
+                                <i class="fas fa-plus"></i> New Paper
+                            </button>
+                            <button id="btn-quick-add-student" class="text-xs text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg font-semibold transition inline-flex items-center gap-1.5">
+                                <i class="fas fa-user-plus text-pink-400"></i> Add Student
+                            </button>
+                            <button id="btn-refresh-overview" class="text-xs text-slate-200 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-700 px-3 py-2 rounded-lg transition inline-flex items-center gap-1.5">
+                                <i class="fas fa-sync-alt text-blue-400"></i> Refresh
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Metrics Grid -->
@@ -268,19 +276,29 @@
 
                     <!-- Questions List Table -->
                     <div class="admin-card overflow-hidden">
-                        <div class="p-4 border-b border-slate-800 flex items-center justify-between flex-wrap gap-2">
-                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                                <i class="fas fa-list text-indigo-400"></i> Questions (<span id="admin-question-count">0</span>) &bull; <span class="text-slate-400 text-xs font-normal" id="admin-calc-duration">Est. Duration: 0 mins</span>
-                            </h3>
-                            <div class="flex items-center gap-2 text-xs">
-                                <select id="admin-subject-filter" class="bg-slate-900 border border-slate-700 text-slate-300 text-xs rounded-lg px-2.5 py-1 outline-none">
+                        <div class="p-4 border-b border-slate-800 flex items-center justify-between flex-wrap gap-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                    <i class="fas fa-list text-indigo-400"></i> Questions (<span id="admin-question-count">0</span>) &bull; <span class="text-slate-400 text-xs font-normal" id="admin-calc-duration">Est. Duration: 0 mins</span>
+                                </h3>
+                                <div id="admin-subject-summary" class="flex flex-wrap gap-1.5 mt-2"></div>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap text-xs">
+                                <div class="relative">
+                                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[11px]"></i>
+                                    <input type="text" id="admin-question-search" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg pl-7 pr-2.5 py-1.5 outline-none focus:border-blue-500 w-44" placeholder="Search questions...">
+                                </div>
+                                <select id="admin-subject-filter" class="bg-slate-900 border border-slate-700 text-slate-300 text-xs rounded-lg px-2.5 py-1.5 outline-none focus:border-blue-500">
                                     <option value="ALL">All Subjects</option>
                                 </select>
+                                <button id="btn-admin-export-paper" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 transition" title="Download this paper as Excel">
+                                    <i class="fas fa-file-excel text-emerald-400"></i> Export
+                                </button>
                             </div>
                         </div>
                         <div class="overflow-x-auto custom-scroll max-h-[60vh]">
                             <table class="w-full text-left admin-table">
-                                <thead>
+                                <thead class="sticky top-0 z-10">
                                     <tr>
                                         <th class="w-12">#</th>
                                         <th class="w-36">Subject</th>
@@ -317,15 +335,27 @@
                     </div>
 
                     <div class="admin-card overflow-hidden">
-                        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                        <div class="p-4 border-b border-slate-800 flex items-center justify-between flex-wrap gap-3">
                             <h3 class="text-sm font-bold text-white flex items-center gap-2">
                                 <i class="fas fa-users text-pink-400"></i> Authorized Students (<span id="admin-student-count">0</span>)
                             </h3>
-                            <button id="btn-clear-students" class="text-xs text-red-400 hover:text-red-300">Clear Whitelist</button>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <div class="relative">
+                                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[11px]"></i>
+                                    <input type="text" id="admin-student-search" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg pl-7 pr-2.5 py-1.5 outline-none focus:border-blue-500 w-44" placeholder="Search roll no or name...">
+                                </div>
+                                <select id="admin-student-batch-filter" class="bg-slate-900 border border-slate-700 text-slate-300 text-xs rounded-lg px-2.5 py-1.5 outline-none focus:border-blue-500">
+                                    <option value="ALL">All Batches</option>
+                                </select>
+                                <button id="btn-export-students-xlsx" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                                    <i class="fas fa-file-excel text-emerald-400"></i> Export
+                                </button>
+                                <button id="btn-clear-students" class="text-xs text-red-400 hover:text-red-300 px-2 py-1">Clear Whitelist</button>
+                            </div>
                         </div>
                         <div class="overflow-x-auto custom-scroll max-h-[70vh]">
                             <table class="w-full text-left admin-table">
-                                <thead>
+                                <thead class="sticky top-0 z-10">
                                     <tr>
                                         <th>Roll No / Candidate ID</th>
                                         <th>Student Name</th>
@@ -345,24 +375,43 @@
                 <div id="admin-view-submissions" class="hidden space-y-6">
                     <div class="flex items-center justify-between flex-wrap gap-3">
                         <div>
-                            <h2 class="text-xl font-black text-white">Student Submissions</h2>
-                            <p class="text-xs text-slate-400 mt-0.5">Inspect, modify scores, and manage completed exams</p>
+                            <h2 class="text-xl font-bold text-white">Student Submissions</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Inspect, filter, modify scores, and export results</p>
                         </div>
-                        <button id="btn-export-submissions" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition border border-slate-700">
-                            <i class="fas fa-download text-emerald-400"></i> Export JSON
-                        </button>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button id="btn-export-submissions-xlsx" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">
+                                <i class="fas fa-file-excel"></i> Export Excel (.xlsx)
+                            </button>
+                            <button id="btn-export-submissions" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-3.5 py-2 rounded-lg transition border border-slate-700">
+                                <i class="fas fa-download text-blue-400"></i> Export JSON
+                            </button>
+                        </div>
                     </div>
 
                     <div class="admin-card overflow-hidden">
+                        <div class="p-3.5 border-b border-slate-800 flex items-center justify-between flex-wrap gap-3">
+                            <div class="text-xs font-semibold text-slate-400">
+                                Showing <span id="admin-sub-count" class="text-white font-bold">0</span> submission(s)
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <div class="relative">
+                                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[11px]"></i>
+                                    <input type="text" id="admin-sub-search" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg pl-7 pr-2.5 py-1.5 outline-none focus:border-blue-500 w-44" placeholder="Search student or roll...">
+                                </div>
+                                <select id="admin-sub-paper-filter" class="bg-slate-900 border border-slate-700 text-slate-300 text-xs rounded-lg px-2.5 py-1.5 outline-none focus:border-blue-500">
+                                    <option value="ALL">All Papers</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="overflow-x-auto custom-scroll max-h-[70vh]">
                             <table class="w-full text-left admin-table">
-                                <thead>
+                                <thead class="sticky top-0 z-10">
                                     <tr>
-                                        <th>Roll No / Candidate ID</th>
+                                        <th>Student / Roll No</th>
                                         <th>Paper</th>
                                         <th>Score</th>
-                                        <th>Correct</th>
-                                        <th>Wrong</th>
+                                        <th>Correct / Wrong</th>
+                                        <th>Duration</th>
                                         <th>Submitted At</th>
                                         <th class="text-right">Actions</th>
                                     </tr>
@@ -375,20 +424,26 @@
 
                 <!-- TAB 5: SECURITY VIOLATIONS -->
                 <div id="admin-view-violations" class="hidden space-y-6">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between flex-wrap gap-3">
                         <div>
-                            <h2 class="text-xl font-black text-white">Proctoring Security Logs</h2>
-                            <p class="text-xs text-slate-400 mt-0.5">Real-time record of exam rule infringements</p>
+                            <h2 class="text-xl font-bold text-white">Proctoring Security Logs</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Record of exam rule infringements</p>
                         </div>
-                        <button id="btn-clear-violations" class="inline-flex items-center gap-1.5 bg-red-950/40 hover:bg-red-900/60 text-red-300 text-xs font-semibold px-3 py-1.5 rounded-xl border border-red-800/50 transition">
-                            <i class="fas fa-trash-alt"></i> Clear Logs
-                        </button>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <div class="relative">
+                                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[11px]"></i>
+                                <input type="text" id="admin-vio-search" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg pl-7 pr-2.5 py-1.5 outline-none focus:border-blue-500 w-44" placeholder="Filter by roll or paper...">
+                            </div>
+                            <button id="btn-clear-violations" class="inline-flex items-center gap-1.5 bg-red-950/40 hover:bg-red-900/60 text-red-300 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-800/50 transition">
+                                <i class="fas fa-trash-alt"></i> Clear Logs
+                            </button>
+                        </div>
                     </div>
 
                     <div class="admin-card overflow-hidden">
                         <div class="overflow-x-auto custom-scroll max-h-[70vh]">
                             <table class="w-full text-left admin-table">
-                                <thead>
+                                <thead class="sticky top-0 z-10">
                                     <tr>
                                         <th>Timestamp</th>
                                         <th>Roll No / Candidate ID</th>
