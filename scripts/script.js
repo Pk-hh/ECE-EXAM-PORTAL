@@ -54,6 +54,8 @@
 
     let QUESTION_PACE_INTERVAL = null;
     let QUESTION_TIME_SPENT = 0;
+    let IS_FINISHING_EXAM = false;
+    let PENDING_SUBMISSION_PROMISE = null;
 
     const STATE = {
         paper: null,
@@ -999,6 +1001,91 @@
         };
     }
 
+    function hasAnswerValue(val) {
+        return Array.isArray(val) ? val.length > 0 : (val !== null && val !== undefined && val !== '');
+    }
+
+    function normalizeMsqAnswerIndices(rawAnswer, options = []) {
+        const str = Array.isArray(rawAnswer) ? rawAnswer.join(', ') : String(rawAnswer || '').trim();
+        if (!str) return [];
+
+        const cleanOpts = (options || []).map(o => String(o || '').trim());
+        const exactWholeIdx = cleanOpts.findIndex(o => o && o === str);
+        if (exactWholeIdx >= 0) return [exactWholeIdx];
+
+        const tokens = str.split(/[,;|]+/).map(t => t.trim()).filter(Boolean);
+        const indices = new Set();
+
+        tokens.forEach(tok => {
+            let idx = cleanOpts.findIndex(o => o && o === tok);
+            if (idx < 0) {
+                idx = cleanOpts.findIndex(o => o && o.toLowerCase() === tok.toLowerCase());
+            }
+            if (idx >= 0) {
+                indices.add(idx);
+                return;
+            }
+            if (/^[A-Za-z]$/.test(tok)) {
+                const letterIdx = tok.toUpperCase().charCodeAt(0) - 65;
+                if (letterIdx >= 0 && (cleanOpts.length === 0 || letterIdx < cleanOpts.length)) {
+                    indices.add(letterIdx);
+                }
+                return;
+            }
+            if (/^\d+$/.test(tok)) {
+                const n = parseInt(tok, 10);
+                if (n >= 0 && (cleanOpts.length === 0 || n < cleanOpts.length)) {
+                    indices.add(n);
+                }
+            }
+        });
+
+        return Array.from(indices).sort((a, b) => a - b);
+    }
+
+    async function getCandidatePaperHistoryMap(candidateId) {
+        const cleanId = String(candidateId || '').trim().toUpperCase();
+        const map = {};
+        if (!cleanId) return map;
+
+        if (typeof FirebaseService !== 'undefined' && typeof FirebaseService.getCandidateSubmissions === 'function') {
+            try {
+                const subs = await FirebaseService.getCandidateSubmissions(cleanId);
+                subs.forEach(s => {
+                    const pidKey = String(s.paperId ?? '');
+                    if (pidKey && !map[pidKey]) {
+                        map[pidKey] = {
+                            score: s.score ?? 0,
+                            maxScore: s.maxScore || 100,
+                            timestamp: s.timestamp || ''
+                        };
+                    }
+                });
+            } catch(e) {}
+        }
+
+        const isOnline = typeof FirebaseService !== 'undefined' && FirebaseService.isOnline();
+        if (!isOnline) {
+            try {
+                const rawHist = localStorage.getItem(HISTORY_KEY);
+                if (rawHist) {
+                    const decrypted = Security.decryptStorage(rawHist);
+                    if (decrypted && typeof decrypted === 'object') {
+                        Object.entries(decrypted).forEach(([k, v]) => {
+                            if (k.startsWith(cleanId + '_')) {
+                                const pidKey = k.slice(cleanId.length + 1);
+                                if (pidKey && !map[pidKey]) map[pidKey] = v;
+                            } else if (v && String(v.candidateId || '').toUpperCase() === cleanId && !map[k]) {
+                                map[k] = v;
+                            }
+                        });
+                    }
+                }
+            } catch(e) {}
+        }
+        return map;
+    }
+
     async function renderPaperGrid() {
         const grid = document.getElementById('paper-grid');
         if (!grid || !CURRENT_CANDIDATE_ID) return;
@@ -1023,16 +1110,8 @@
             }
         } catch(e) {}
 
-        let history = {};
-        try {
-            const rawHist = localStorage.getItem(HISTORY_KEY);
-            if (rawHist) {
-                const decrypted = Security.decryptStorage(rawHist);
-                if (decrypted) history = decrypted;
-            }
-        } catch (e) {}
-
         const cleanId = String(CURRENT_CANDIDATE_ID || '').trim().toUpperCase();
+        const history = await getCandidatePaperHistoryMap(cleanId);
 
         // Filter out papers the student has no access to
         const accessibleOrder = order.filter(pid => {
@@ -1099,8 +1178,12 @@
             if (prev) {
                 const maxDisplay = prev.maxScore || paperMaxMarks || 100;
                 const pct = maxDisplay > 0 ? Math.max(0, Math.min(100, Math.round((prev.score / maxDisplay) * 100))) : 0;
+                const retestAllowed = paperData.allowRetest !== false;
+                const actionBtnHtml = retestAllowed
+                    ? `<button class="btn-retake-test"><i class="fas fa-redo-alt mr-1.5"></i>Retake Test</button>`
+                    : `<button type="button" disabled class="btn-retake-disabled"><i class="fas fa-lock mr-1.5"></i>Completed &bull; Retest Disabled</button>`;
                 return `
-                <div class="paper-card paper-card-completed p-5 relative group shadow-lg flex flex-col justify-between" data-pid="${pid}">
+                <div class="paper-card paper-card-completed p-5 relative group shadow-lg flex flex-col justify-between" ${retestAllowed ? `data-pid="${pid}"` : `data-retest-locked="${pid}"`}>
                     <div>
                         <div class="flex items-center justify-between mb-3">
                             <span class="tag-completed"><i class="fas fa-check-circle mr-1"></i>COMPLETED</span>
@@ -1125,7 +1208,7 @@
                             </div>
                         </div>
                     </div>
-                    <button class="btn-retake-test"><i class="fas fa-redo-alt mr-1.5"></i>Retake Test</button>
+                    ${actionBtnHtml}
                 </div>`;
             } else {
                 return `
@@ -1178,6 +1261,14 @@
             if (qCount === 0) {
                 alert("This exam paper has no questions yet. Please contact your instructor.");
                 return;
+            }
+
+            if (paper.allowRetest === false) {
+                const historyMap = await getCandidatePaperHistoryMap(CURRENT_CANDIDATE_ID);
+                if (historyMap[String(id)]) {
+                    alert("You have already completed this exam. Retest is disabled by the administrator.");
+                    return;
+                }
             }
 
             if (typeof FirebaseService !== 'undefined') {
@@ -1285,7 +1376,7 @@
         }
     }
 
-    function resumeExamSession() {
+    async function resumeExamSession() {
         if (!CURRENT_CANDIDATE_ID) {
             showVerificationGate("Please verify your Roll Number to resume.");
             return;
@@ -1294,6 +1385,19 @@
         if (!savedRaw) return;
         const saved = Security.decryptStorage(savedRaw);
         if (!saved) { alert("Session corrupted"); localStorage.removeItem(SESSION_KEY); return; }
+
+        if (saved.paper && saved.paper.id) {
+            const latestPaper = generatePaperByID(saved.paper.id) || saved.paper;
+            if (latestPaper.allowRetest === false) {
+                const historyMap = await getCandidatePaperHistoryMap(CURRENT_CANDIDATE_ID);
+                if (historyMap[String(latestPaper.id)]) {
+                    localStorage.removeItem(SESSION_KEY);
+                    checkPreviousSession();
+                    alert("You have already submitted this exam and retest is disabled by the administrator.");
+                    return;
+                }
+            }
+        }
 
         Object.assign(STATE, saved);
 
@@ -1323,6 +1427,7 @@
 
     function startExam(paper) {
         if (!paper) return;
+        IS_FINISHING_EXAM = false;
         STATE.paper = paper;
         STATE.timeRemaining = (paper.durationMinutes || 90) * 60;
         STATE.warnings = 0;
@@ -1371,12 +1476,24 @@
         if (ans.status === 'not-visited') ans.status = 'not-answered';
 
         document.getElementById('q-num').innerText = q.localIndex + 1;
-        document.getElementById('q-type-badge').innerText = q.type;
+        const typeBadge = document.getElementById('q-type-badge');
+        if (typeBadge) {
+            if (q.type === 'MSQ') {
+                typeBadge.innerText = 'MSQ (Multi-Select)';
+                typeBadge.className = 'text-[10px] md:text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 uppercase tracking-wide';
+            } else if (q.type === 'NUMERICAL') {
+                typeBadge.innerText = 'NUMERICAL';
+                typeBadge.className = 'text-[10px] md:text-xs font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 uppercase tracking-wide';
+            } else {
+                typeBadge.innerText = 'MCQ';
+                typeBadge.className = 'text-[10px] md:text-xs font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 uppercase tracking-wide';
+            }
+        }
 
         const secBadge = document.getElementById('section-badge');
         if (secBadge) {
-            secBadge.innerText = q.section || (q.type === 'MCQ' ? 'Section A' : 'Section B');
-            secBadge.className = (q.section === 'Section B' || q.type !== 'MCQ') ? 'section-b-badge self-start' : 'section-a-badge self-start';
+            secBadge.innerText = q.section || (q.type === 'NUMERICAL' ? 'Section B' : 'Section A');
+            secBadge.className = (q.section === 'Section B' || q.type === 'NUMERICAL') ? 'section-b-badge self-start' : 'section-a-badge self-start';
         }
 
         // Per-Question Live Pacing Timer
@@ -1457,6 +1574,26 @@
                 optEl.onclick = () => selectOption(i);
                 optsDiv.appendChild(optEl);
             });
+        } else if (q.type === 'MSQ') {
+            const letters = ['A', 'B', 'C', 'D'];
+            const selectedArr = Array.isArray(ans.value) ? ans.value.map(Number) : [];
+            const hint = document.createElement('div');
+            hint.className = 'text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 mb-2 flex items-center gap-2';
+            hint.innerHTML = '<i class="fas fa-check-square text-indigo-500"></i> Multiple-Select Question: Select all correct options.';
+            optsDiv.appendChild(hint);
+
+            (q.options || []).forEach((opt, i) => {
+                const isSel = selectedArr.includes(i);
+                const optEl = document.createElement('div');
+                optEl.className = `option-card ${isSel ? 'selected' : ''}`;
+                optEl.innerHTML = `
+                    <div class="option-checkbox">${isSel ? '<i class="fas fa-check text-[11px]"></i>' : ''}</div>
+                    <div class="option-letter">${letters[i] || (i + 1)}</div>
+                    <div class="text-gray-800 font-medium text-sm md:text-base leading-relaxed flex-1">${opt}</div>
+                `;
+                optEl.onclick = () => toggleMsqOption(i);
+                optsDiv.appendChild(optEl);
+            });
         } else {
             const wrap = document.createElement('div');
             wrap.className = 'flex flex-col max-w-md bg-gray-50 border border-gray-200 rounded-xl p-4';
@@ -1495,13 +1632,27 @@
         STATE.answers[STATE.flatQuestions[STATE.questionGlobalIndex].id].value = idx;
         loadQuestion(STATE.questionGlobalIndex);
     }
+    function toggleMsqOption(idx) {
+        const ans = STATE.answers[STATE.flatQuestions[STATE.questionGlobalIndex].id];
+        const current = Array.isArray(ans.value) ? ans.value.map(Number) : [];
+        const pos = current.indexOf(idx);
+        if (pos >= 0) current.splice(pos, 1);
+        else current.push(idx);
+        current.sort((a, b) => a - b);
+        ans.value = current.length > 0 ? current : null;
+        if (current.length === 0) {
+            if (ans.status === 'answered') ans.status = 'not-answered';
+            else if (ans.status === 'marked-answered') ans.status = 'marked';
+        }
+        loadQuestion(STATE.questionGlobalIndex);
+    }
     function inputNumerical(val) {
         STATE.answers[STATE.flatQuestions[STATE.questionGlobalIndex].id].value = val;
     }
 
     function saveAndNext() {
         const ans = STATE.answers[STATE.flatQuestions[STATE.questionGlobalIndex].id];
-        if (ans.value !== null && ans.value !== "") ans.status = (ans.status.includes('marked')) ? 'marked-answered' : 'answered';
+        if (hasAnswerValue(ans.value)) ans.status = (ans.status.includes('marked')) ? 'marked-answered' : 'answered';
         else if (!ans.status.includes('marked')) ans.status = 'not-answered';
 
         if (STATE.questionGlobalIndex < STATE.flatQuestions.length - 1) loadQuestion(STATE.questionGlobalIndex + 1);
@@ -1512,7 +1663,7 @@
 
     function markForReview() {
         const ans = STATE.answers[STATE.flatQuestions[STATE.questionGlobalIndex].id];
-        ans.status = (ans.value !== null && ans.value !== "") ? 'marked-answered' : 'marked';
+        ans.status = hasAnswerValue(ans.value) ? 'marked-answered' : 'marked';
         if (STATE.questionGlobalIndex < STATE.flatQuestions.length - 1) loadQuestion(STATE.questionGlobalIndex + 1);
         else loadQuestion(STATE.questionGlobalIndex);
     }
@@ -1589,7 +1740,10 @@
         if (idx !== -1) loadQuestion(idx);
     }
 
-    function finishExam() {
+    async function finishExam() {
+        if (IS_FINISHING_EXAM) return;
+        IS_FINISHING_EXAM = true;
+
         clearInterval(STATE.timerInterval);
         if (QUESTION_PACE_INTERVAL) clearInterval(QUESTION_PACE_INTERVAL);
         disableProctoring();
@@ -1597,6 +1751,13 @@
         document.getElementById('screen-exam').classList.add('hidden');
         document.getElementById('modal-submit').classList.add('hidden');
         document.getElementById('screen-result').classList.remove('hidden');
+
+        // Enforce paper retest setting on results screen
+        const retestAllowed = !(STATE.paper && STATE.paper.allowRetest === false);
+        const btnRetake = document.getElementById('btn-retake');
+        const retakeNote = document.getElementById('retake-disabled-note');
+        if (btnRetake) btnRetake.classList.toggle('hidden', !retestAllowed);
+        if (retakeNote) retakeNote.classList.toggle('hidden', retestAllowed);
 
         let score = 0, correct = 0, wrong = 0;
         let totalMaxScore = 0;
@@ -1619,7 +1780,7 @@
             const correctHash = q.answerHash;
             let isCorrect = false;
 
-            if (ans && ans.value !== null && ans.value !== '') {
+            if (ans && hasAnswerValue(ans.value)) {
                 if (q.type === 'MCQ') {
                     const selectedText = q.options && q.options[ans.value] !== undefined ? q.options[ans.value] : String(ans.value);
                     userDisp = selectedText;
@@ -1638,6 +1799,24 @@
                             plainAns === String(ans.value).trim() ||
                             plainAns.toUpperCase() === String.fromCharCode(65 + Number(ans.value))
                         ))
+                    ) {
+                        isCorrect = true;
+                    }
+                } else if (q.type === 'MSQ') {
+                    const selectedIndices = Array.isArray(ans.value)
+                        ? [...new Set(ans.value.map(Number).filter(n => !isNaN(n)))].sort((a, b) => a - b)
+                        : [];
+                    userDisp = selectedIndices.map(i => {
+                        const letter = String.fromCharCode(65 + i);
+                        return (q.options && q.options[i] !== undefined) ? `${letter}: ${q.options[i]}` : letter;
+                    }).join(', ');
+
+                    const plainAns = q.answer !== undefined ? String(q.answer).trim() : (correctHash ? deobfuscate(correctHash).trim() : '');
+                    const expectedIndices = normalizeMsqAnswerIndices(plainAns, q.options || []);
+                    if (
+                        expectedIndices.length > 0 &&
+                        selectedIndices.length === expectedIndices.length &&
+                        selectedIndices.every((v, i) => v === expectedIndices[i])
                     ) {
                         isCorrect = true;
                     }
@@ -1716,15 +1895,32 @@
                 if (decrypted) hist = decrypted;
             }
             const paperId = STATE.paper && STATE.paper.id ? STATE.paper.id : 0;
-            if (paperId > 0) {
-                hist[paperId] = { score, maxScore: totalMaxScore || 100, timestamp: new Date().toISOString() };
+            const cleanId = String(CURRENT_CANDIDATE_ID || '').trim().toUpperCase();
+            if (paperId > 0 && cleanId) {
+                hist[`${cleanId}_${paperId}`] = {
+                    candidateId: cleanId,
+                    paperId,
+                    score,
+                    maxScore: totalMaxScore || 100,
+                    timestamp: new Date().toISOString()
+                };
                 localStorage.setItem(HISTORY_KEY, Security.encryptStorage(hist));
             }
         } catch(e) {}
 
+        if (typeof renderMathInElement !== 'undefined') {
+            renderMathInElement(tbody, {
+                delimiters: [
+                    { left: "$$", right: "$$", display: true },
+                    { left: "$", right: "$", display: false }
+                ],
+                throwOnError: false
+            });
+        }
+
         try {
             if (typeof FirebaseService !== 'undefined') {
-                FirebaseService.saveSubmission({
+                PENDING_SUBMISSION_PROMISE = FirebaseService.saveSubmission({
                     candidateId: CURRENT_CANDIDATE_ID,
                     studentName: getResolvedStudentName() || CURRENT_CANDIDATE_ID,
                     paperId: STATE.paper ? STATE.paper.id : 'N/A',
@@ -1737,23 +1933,21 @@
                     answers: STATE.answers,
                     timeTakenSeconds: STATE.paper ? ((STATE.paper.durationMinutes * 60) - STATE.timeRemaining) : 0
                 });
+                await PENDING_SUBMISSION_PROMISE;
             }
         } catch(e) {
             console.warn("Could not log test submission:", e);
-        }
-
-        if (typeof renderMathInElement !== 'undefined') {
-            renderMathInElement(tbody, {
-                delimiters: [
-                    { left: "$$", right: "$$", display: true },
-                    { left: "$", right: "$", display: false }
-                ],
-                throwOnError: false
-            });
+        } finally {
+            PENDING_SUBMISSION_PROMISE = null;
         }
     }
 
     function retakeTest() {
+        if (STATE.paper && STATE.paper.allowRetest === false) {
+            alert("Retest is disabled for this exam by the administrator.");
+            return;
+        }
+        IS_FINISHING_EXAM = false;
         const pid = STATE.paper.id;
         localStorage.removeItem(SESSION_KEY);
         document.getElementById('screen-result').classList.add('hidden');
@@ -1761,8 +1955,11 @@
         confirmInstructions();
     }
 
-    function clearSessionAndHome() {
+    async function clearSessionAndHome() {
         localStorage.removeItem(SESSION_KEY);
+        if (PENDING_SUBMISSION_PROMISE) {
+            try { await PENDING_SUBMISSION_PROMISE; } catch(e) {}
+        }
         location.reload();
     }
 

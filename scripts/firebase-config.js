@@ -328,6 +328,28 @@ const FirebaseService = (function() {
             catch(e) { return []; }
         },
 
+        getCandidateSubmissions: async function(candidateId) {
+            const cleanId = String(candidateId || "").trim().toUpperCase();
+            if (!cleanId) return [];
+            if (this.isOnline()) {
+                try {
+                    const snap = await db.collection("submissions").where("candidateId", "==", cleanId).get();
+                    const list = [];
+                    snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+                    list.sort((a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")));
+                    return list;
+                } catch(e) {
+                    console.warn("Firestore getCandidateSubmissions error:", e.message);
+                }
+            }
+            try {
+                const local = JSON.parse(localStorage.getItem(STORAGE_KEY_SUBMISSIONS) || "[]");
+                return local
+                    .filter(s => String(s.candidateId || "").trim().toUpperCase() === cleanId)
+                    .sort((a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")));
+            } catch(e) { return []; }
+        },
+
         // -------------------------------------------------------
         // VIOLATIONS CRUD
         // -------------------------------------------------------

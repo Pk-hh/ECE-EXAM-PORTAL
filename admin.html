@@ -260,6 +260,9 @@
                             <label class="text-xs font-bold text-slate-400 uppercase">Select Paper:</label>
                             <select id="admin-paper-select" class="bg-slate-900 border border-slate-700 text-white text-xs rounded-xl px-3 py-2 outline-none focus:border-blue-500 font-medium"></select>
                             <span id="admin-paper-access-tag" class="badge-access-public text-[10px] font-bold px-2 py-0.5 rounded-full">PUBLIC</span>
+                            <button type="button" id="btn-admin-toggle-retest" class="text-[10px] font-bold px-2.5 py-1 rounded-full border transition inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25" title="Click to enable or disable retest for this paper">
+                                <i class="fas fa-redo-alt"></i> <span id="admin-paper-retest-label">RETEST: ENABLED</span>
+                            </button>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <button id="btn-admin-add-question" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">
@@ -516,6 +519,27 @@
                         </form>
                     </div>
 
+                    <!-- Retest Option Control (All Papers) -->
+                    <div class="admin-card p-5 space-y-3">
+                        <div class="flex items-center justify-between flex-wrap gap-3">
+                            <div>
+                                <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                    <i class="fas fa-redo-alt text-blue-400"></i> Exam Retest Control
+                                </h3>
+                                <p class="text-xs text-slate-400 mt-0.5">Enable or disable the student retake option across all papers or individually below.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btn-retest-enable-all" class="px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-bold transition">
+                                    <i class="fas fa-check mr-1"></i> Enable All
+                                </button>
+                                <button type="button" id="btn-retest-disable-all" class="px-3 py-1.5 bg-red-600/20 hover:bg-red-600/30 text-red-300 border border-red-500/30 rounded-lg text-xs font-bold transition">
+                                    <i class="fas fa-ban mr-1"></i> Disable All
+                                </button>
+                            </div>
+                        </div>
+                        <div id="admin-settings-retest-list" class="space-y-2 pt-2 border-t border-slate-800/80 text-xs"></div>
+                    </div>
+
                     <!-- Admin Security PIN -->
                     <div class="admin-card p-5">
                         <h3 class="font-bold text-white text-sm mb-1">Admin Passcode Settings</h3>
@@ -568,9 +592,9 @@
                     </div>
                     <div class="sheet-template-box mb-2">Subject	Type	Section	Question	OptionA	OptionB	OptionC	OptionD	CorrectAnswer	TimeSeconds	ImageURL	MarksCorrect	MarksNegative
 Digital Electronics	MCQ	Section A	How many flip-flops are required to build a mod-16 ripple counter?	2	3	4	8	4	90		4	-1
+Digital Electronics	MSQ	Section A	Which of the following are sequential logic circuits?	Flip-Flop	Multiplexer	Shift Register	Decoder	A, C	120		4	0
 Network Theory	NUMERICAL	Section B	Find the equivalent resistance (in Ohms) of two $10\,\Omega$ resistors in parallel.						5	120		4	0
-Signals & Systems	MCQ	Section A	The Laplace transform of unit impulse function $\delta(t)$ is:	$1$	$1/s$	$s$	$e^{-s}$	$1$	90		4	-1
-Analog Circuits	MCQ	Section A	In an ideal Op-Amp, the open-loop voltage gain is:	Zero	Unity	Infinite	Negative	Infinite	90		4	-1</div>
+Signals & Systems	MCQ	Section A	The Laplace transform of unit impulse function $\delta(t)$ is:	$1$	$1/s$	$s$	$e^{-s}$	$1$	90		4	-1</div>
                     <p class="text-[11px] text-slate-400">Upload your completed <strong>Excel file (.xlsx / .xls)</strong> below or copy-paste rows directly from Excel / Google Sheets.</p>
                 </div>
 
@@ -818,6 +842,7 @@ Analog Circuits	MCQ	Section A	In an ideal Op-Amp, the open-loop voltage gain is:
                         <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Type</label>
                         <select id="qe-type" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-medium">
                             <option value="MCQ">MCQ (Single Correct)</option>
+                            <option value="MSQ">MSQ (Multi-Select / Multiple Correct)</option>
                             <option value="NUMERICAL">Numerical (Integer/Decimal)</option>
                         </select>
                     </div>
@@ -871,23 +896,30 @@ Analog Circuits	MCQ	Section A	In an ideal Op-Amp, the open-loop voltage gain is:
                     <div id="qe-preview-box" class="katex-preview-box text-sm text-slate-200">Type in content above to see live math formatting...</div>
                 </div>
 
-                <!-- Options Editor (for MCQ) -->
+                <!-- Options Editor (for MCQ / MSQ) -->
                 <div id="qe-options-container" class="space-y-2">
-                    <label class="block text-xs font-bold text-slate-400 uppercase">Options (MCQ)</label>
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <label class="block text-xs font-bold text-slate-400 uppercase">Options (<span id="qe-options-type-hint">MCQ</span>)</label>
+                        <span id="qe-msq-hint" class="hidden text-[11px] text-indigo-300 font-semibold"><i class="fas fa-check-square mr-1"></i>Tick all correct options below</span>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div class="flex items-center gap-2">
+                            <input type="checkbox" id="qe-msq-chk-0" class="qe-msq-chk hidden w-4 h-4 rounded border-slate-600 bg-slate-800 text-indigo-500 cursor-pointer shrink-0" data-opt-letter="A" title="Mark Option A as correct">
                             <span class="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-400 shrink-0">A</span>
                             <input type="text" id="qe-opt-0" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500" placeholder="Option A">
                         </div>
                         <div class="flex items-center gap-2">
+                            <input type="checkbox" id="qe-msq-chk-1" class="qe-msq-chk hidden w-4 h-4 rounded border-slate-600 bg-slate-800 text-indigo-500 cursor-pointer shrink-0" data-opt-letter="B" title="Mark Option B as correct">
                             <span class="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-400 shrink-0">B</span>
                             <input type="text" id="qe-opt-1" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500" placeholder="Option B">
                         </div>
                         <div class="flex items-center gap-2">
+                            <input type="checkbox" id="qe-msq-chk-2" class="qe-msq-chk hidden w-4 h-4 rounded border-slate-600 bg-slate-800 text-indigo-500 cursor-pointer shrink-0" data-opt-letter="C" title="Mark Option C as correct">
                             <span class="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-400 shrink-0">C</span>
                             <input type="text" id="qe-opt-2" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500" placeholder="Option C">
                         </div>
                         <div class="flex items-center gap-2">
+                            <input type="checkbox" id="qe-msq-chk-3" class="qe-msq-chk hidden w-4 h-4 rounded border-slate-600 bg-slate-800 text-indigo-500 cursor-pointer shrink-0" data-opt-letter="D" title="Mark Option D as correct">
                             <span class="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-400 shrink-0">D</span>
                             <input type="text" id="qe-opt-3" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500" placeholder="Option D">
                         </div>
@@ -897,7 +929,7 @@ Analog Circuits	MCQ	Section A	In an ideal Op-Amp, the open-loop voltage gain is:
                 <!-- Correct Answer -->
                 <div>
                     <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Correct Answer</label>
-                    <input type="text" id="qe-answer" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-bold font-mono" placeholder="For MCQ: enter matching option text (or A/B/C/D). For Numerical: enter the value.">
+                    <input type="text" id="qe-answer" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-bold font-mono" placeholder="For MCQ: enter option text or A/B/C/D. For MSQ: A, C. For Numerical: enter the value.">
                 </div>
             </div>
 
@@ -979,6 +1011,17 @@ Analog Circuits	MCQ	Section A	In an ideal Op-Amp, the open-loop voltage gain is:
                         <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Allowed Roll Numbers (comma separated)</label>
                         <textarea id="pe-whitelist-ids" rows="2" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-white outline-none focus:border-blue-500 font-mono" placeholder="22ECE001, 22ECE002"></textarea>
                     </div>
+                </div>
+
+                <!-- Retest Option -->
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                    <label class="block text-xs font-bold text-blue-400 uppercase flex items-center gap-1.5">
+                        <i class="fas fa-redo-alt"></i> Retest / Retake Option
+                    </label>
+                    <select id="pe-allow-retest" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-medium">
+                        <option value="true">Enabled — Students can retake this exam after submission</option>
+                        <option value="false">Disabled — Single attempt only (no retake allowed)</option>
+                    </select>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2">

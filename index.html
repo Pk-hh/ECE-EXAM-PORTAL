@@ -575,10 +575,13 @@
             </div>
 
             <!-- Action buttons -->
-            <div class="flex flex-col sm:flex-row justify-center gap-3">
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-3">
                 <button id="btn-retake" class="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-blue-500/25 transition-all">
                     <i class="fas fa-redo"></i> Retake Test
                 </button>
+                <div id="retake-disabled-note" class="hidden inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-600 border border-slate-200 font-semibold py-3 px-6 rounded-xl text-sm">
+                    <i class="fas fa-lock text-slate-400"></i> Retest disabled by administrator
+                </div>
                 <button id="btn-home" class="inline-flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition-all">
                     <i class="fas fa-home"></i> Go Home
                 </button>

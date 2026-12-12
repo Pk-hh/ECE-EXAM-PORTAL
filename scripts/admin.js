@@ -35,6 +35,100 @@
         return Number.isFinite(n) ? n : fallback;
     }
 
+    function isChoiceQuestionType(type) {
+        const t = String(type || 'MCQ').toUpperCase();
+        return t === 'MCQ' || t === 'MSQ';
+    }
+
+    function normalizeMsqAnswerIndices(rawAnswer, options = []) {
+        const str = Array.isArray(rawAnswer) ? rawAnswer.join(', ') : String(rawAnswer || '').trim();
+        if (!str) return [];
+
+        const cleanOpts = (options || []).map(o => String(o || '').trim());
+        const exactWholeIdx = cleanOpts.findIndex(o => o && o === str);
+        if (exactWholeIdx >= 0) return [exactWholeIdx];
+
+        const tokens = str.split(/[,;|]+/).map(t => t.trim()).filter(Boolean);
+        const indices = new Set();
+
+        tokens.forEach(tok => {
+            // 1. Exact option text match
+            let idx = cleanOpts.findIndex(o => o && o === tok);
+            if (idx < 0) {
+                idx = cleanOpts.findIndex(o => o && o.toLowerCase() === tok.toLowerCase());
+            }
+            if (idx >= 0) {
+                indices.add(idx);
+                return;
+            }
+            // 2. Option letter A-D (or A-Z)
+            if (/^[A-Za-z]$/.test(tok)) {
+                const letterIdx = tok.toUpperCase().charCodeAt(0) - 65;
+                if (letterIdx >= 0 && (cleanOpts.length === 0 || letterIdx < cleanOpts.length)) {
+                    indices.add(letterIdx);
+                }
+                return;
+            }
+            // 3. Numeric 0-based index fallback
+            if (/^\d+$/.test(tok)) {
+                const n = parseInt(tok, 10);
+                if (n >= 0 && (cleanOpts.length === 0 || n < cleanOpts.length)) {
+                    indices.add(n);
+                }
+            }
+        });
+
+        return Array.from(indices).sort((a, b) => a - b);
+    }
+
+    function syncMsqCheckboxesFromAnswer() {
+        const ansVal = document.getElementById('qe-answer')?.value || '';
+        const opts = [0, 1, 2, 3].map(i => document.getElementById(`qe-opt-${i}`)?.value.trim() || '');
+        const indices = normalizeMsqAnswerIndices(ansVal, opts);
+        for (let i = 0; i < 4; i++) {
+            const chk = document.getElementById(`qe-msq-chk-${i}`);
+            if (chk) chk.checked = indices.includes(i);
+        }
+    }
+
+    function syncAnswerFromMsqCheckboxes() {
+        const letters = [];
+        for (let i = 0; i < 4; i++) {
+            const chk = document.getElementById(`qe-msq-chk-${i}`);
+            if (chk && chk.checked) letters.push(String.fromCharCode(65 + i));
+        }
+        const ansInp = document.getElementById('qe-answer');
+        if (ansInp) ansInp.value = letters.join(', ');
+    }
+
+    function updateQuestionTypeUI(type) {
+        const isChoice = isChoiceQuestionType(type);
+        const isMsq = String(type || '').toUpperCase() === 'MSQ';
+        const optContainer = document.getElementById('qe-options-container');
+        const typeHint = document.getElementById('qe-options-type-hint');
+        const msqHint = document.getElementById('qe-msq-hint');
+        const ansInp = document.getElementById('qe-answer');
+
+        if (optContainer) optContainer.style.display = isChoice ? 'block' : 'none';
+        if (typeHint) typeHint.innerText = isMsq ? 'MSQ' : 'MCQ';
+        if (msqHint) msqHint.classList.toggle('hidden', !isMsq);
+
+        document.querySelectorAll('.qe-msq-chk').forEach(chk => {
+            chk.classList.toggle('hidden', !isMsq);
+        });
+
+        if (ansInp) {
+            if (isMsq) {
+                ansInp.placeholder = 'Enter comma-separated options (e.g. A, C) or tick checkboxes above.';
+                syncMsqCheckboxesFromAnswer();
+            } else if (type === 'NUMERICAL') {
+                ansInp.placeholder = 'Enter the numerical answer (e.g. 5 or 3.14).';
+            } else {
+                ansInp.placeholder = 'For MCQ: enter matching option text (or A/B/C/D).';
+            }
+        }
+    }
+
     // 2. ADMIN STATE & PAPER HELPERS
     const ADMIN_STATE = {
         currentTab: 'overview',
@@ -186,8 +280,24 @@
         const qeType = document.getElementById('qe-type');
         if (qeType) {
             qeType.addEventListener('change', (e) => {
-                const optContainer = document.getElementById('qe-options-container');
-                if (optContainer) optContainer.style.display = e.target.value === 'MCQ' ? 'block' : 'none';
+                updateQuestionTypeUI(e.target.value);
+            });
+        }
+
+        document.querySelectorAll('.qe-msq-chk').forEach(chk => {
+            chk.addEventListener('change', () => {
+                if (document.getElementById('qe-type')?.value === 'MSQ') {
+                    syncAnswerFromMsqCheckboxes();
+                }
+            });
+        });
+
+        const qeAnswer = document.getElementById('qe-answer');
+        if (qeAnswer) {
+            qeAnswer.addEventListener('input', () => {
+                if (document.getElementById('qe-type')?.value === 'MSQ') {
+                    syncMsqCheckboxesFromAnswer();
+                }
             });
         }
 
@@ -217,6 +327,9 @@
 
         bindClick('btn-admin-add-question', () => openQuestionEditor(-1));
         bindClick('btn-admin-add-paper', () => openPaperEditor(null));
+        bindClick('btn-admin-toggle-retest', toggleSelectedPaperRetest);
+        bindClick('btn-retest-enable-all', () => setRetestForAllPapers(true));
+        bindClick('btn-retest-disable-all', () => setRetestForAllPapers(false));
         bindClick('btn-admin-edit-paper', () => {
             if (!ADMIN_STATE.selectedPaperId) {
                 alert("Please select or create a paper first.");
@@ -522,17 +635,73 @@
     // 7. PAPER & QUESTION MANAGER
     function updatePaperAccessTag() {
         const accessTag = document.getElementById('admin-paper-access-tag');
-        if (!accessTag) return;
+        if (accessTag) {
+            if (!ADMIN_STATE.activePaperData) {
+                accessTag.className = 'badge-access-public text-[10px] font-bold px-2 py-0.5 rounded-full';
+                accessTag.innerText = 'NONE';
+            } else {
+                const mode = ADMIN_STATE.activePaperData.accessMode || "PUBLIC";
+                accessTag.className = mode === 'PUBLIC' ? 'badge-access-public text-[10px] font-bold px-2 py-0.5 rounded-full'
+                    : mode === 'PIN_PROTECTED' ? 'badge-access-pin text-[10px] font-bold px-2 py-0.5 rounded-full'
+                    : 'badge-access-whitelist text-[10px] font-bold px-2 py-0.5 rounded-full';
+                accessTag.innerText = mode;
+            }
+        }
+        updatePaperRetestTag();
+    }
+
+    function updatePaperRetestTag() {
+        const btn = document.getElementById('btn-admin-toggle-retest');
+        const label = document.getElementById('admin-paper-retest-label');
+        if (!btn || !label) return;
         if (!ADMIN_STATE.activePaperData) {
-            accessTag.className = 'badge-access-public text-[10px] font-bold px-2 py-0.5 rounded-full';
-            accessTag.innerText = 'NONE';
+            btn.classList.add('hidden');
             return;
         }
-        const mode = ADMIN_STATE.activePaperData.accessMode || "PUBLIC";
-        accessTag.className = mode === 'PUBLIC' ? 'badge-access-public text-[10px] font-bold px-2 py-0.5 rounded-full'
-            : mode === 'PIN_PROTECTED' ? 'badge-access-pin text-[10px] font-bold px-2 py-0.5 rounded-full'
-            : 'badge-access-whitelist text-[10px] font-bold px-2 py-0.5 rounded-full';
-        accessTag.innerText = mode;
+        btn.classList.remove('hidden');
+        const enabled = ADMIN_STATE.activePaperData.allowRetest !== false;
+        if (enabled) {
+            btn.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full border transition inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25';
+            label.innerText = 'RETEST: ENABLED';
+        } else {
+            btn.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full border transition inline-flex items-center gap-1.5 bg-red-500/15 text-red-300 border-red-500/30 hover:bg-red-500/25';
+            label.innerText = 'RETEST: DISABLED';
+        }
+    }
+
+    async function toggleSelectedPaperRetest() {
+        const paper = ADMIN_STATE.activePaperData || getPaperById(ADMIN_STATE.selectedPaperId);
+        if (!paper) {
+            alert("Please select or create a paper first.");
+            return;
+        }
+        const nextState = !(paper.allowRetest !== false);
+        paper.allowRetest = nextState;
+        await FirebaseService.savePaper(paper);
+        ADMIN_STATE.activePaperData = paper;
+        updatePaperRetestTag();
+        if (ADMIN_STATE.currentTab === 'settings') renderAdminSettingsRetestList();
+    }
+
+    async function setRetestForAllPapers(enabled) {
+        const order = getPaperOrder();
+        if (order.length === 0) {
+            alert("No papers available.");
+            return;
+        }
+        for (const pid of order) {
+            const p = getPaperById(pid);
+            if (p) {
+                p.allowRetest = !!enabled;
+                await FirebaseService.savePaper(p);
+                if (ADMIN_STATE.activePaperData && String(ADMIN_STATE.activePaperData.id) === String(pid)) {
+                    ADMIN_STATE.activePaperData = p;
+                }
+            }
+        }
+        updatePaperRetestTag();
+        renderAdminSettingsRetestList();
+        alert(`Retest option ${enabled ? 'ENABLED' : 'DISABLED'} for all ${order.length} paper(s).`);
     }
 
     function populateAdminSubjectFilter() {
@@ -655,11 +824,17 @@
                 : `<span class="text-slate-600 text-xs">—</span>`;
             const decodedAnswer = q.answer || (q.answerHash ? deobfuscate(q.answerHash) : '—');
 
+            const typeBadgeClass = q.type === 'MSQ'
+                ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                : q.type === 'NUMERICAL'
+                ? 'bg-pink-500/15 text-pink-300 border border-pink-500/25'
+                : 'bg-slate-800 text-slate-300';
+
             return `
             <tr>
                 <td class="font-mono text-slate-400 font-bold">${idx + 1}</td>
                 <td><span class="px-2 py-0.5 rounded text-[10px] font-bold ${getSubjectBadgeClass(q.sectionName)}">${escapeHtml(q.sectionName)}</span></td>
-                <td><span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">${escapeHtml(q.type)}</span></td>
+                <td><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${typeBadgeClass}">${escapeHtml(q.type)}</span></td>
                 <td class="text-slate-200 text-xs">${escapeHtml(truncContent)}${plainText.length > 60 ? '…' : ''}</td>
                 <td>${imageCell}</td>
                 <td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-300 font-mono">+${qPos} / ${qNeg}</span></td>
@@ -729,13 +904,11 @@
                 previewWrap.classList.add('hidden');
             }
 
-            const optCont = document.getElementById('qe-options-container');
-            if (optCont) optCont.style.display = q.type === 'MCQ' ? 'block' : 'none';
-
             for (let i = 0; i < 4; i++) {
                 const el = document.getElementById(`qe-opt-${i}`);
                 if (el) el.value = (q.options && q.options[i]) ? q.options[i] : '';
             }
+            updateQuestionTypeUI(q.type || 'MCQ');
         } else {
             const firstSecName = ADMIN_STATE.activePaperData?.sections?.[0]?.name || 'Digital Electronics';
             title.innerText = "Add New Question";
@@ -754,9 +927,10 @@
             for (let i = 0; i < 4; i++) {
                 const el = document.getElementById(`qe-opt-${i}`);
                 if (el) el.value = `Option ${String.fromCharCode(65 + i)}`;
+                const chk = document.getElementById(`qe-msq-chk-${i}`);
+                if (chk) chk.checked = false;
             }
-            const optCont = document.getElementById('qe-options-container');
-            if (optCont) optCont.style.display = 'block';
+            updateQuestionTypeUI('MCQ');
         }
 
         updateQePreview();
@@ -801,12 +975,19 @@
         if (!answer) { alert("Please provide a correct answer."); return; }
 
         let options = [];
-        if (type === 'MCQ') {
+        if (isChoiceQuestionType(type)) {
             for (let i = 0; i < 4; i++) {
                 const optVal = document.getElementById(`qe-opt-${i}`)?.value.trim();
                 if (optVal) options.push(optVal);
             }
-            if (options.length < 2) { alert("MCQ questions require at least 2 options."); return; }
+            if (options.length < 2) { alert(`${type} questions require at least 2 options.`); return; }
+            if (type === 'MSQ') {
+                const matched = normalizeMsqAnswerIndices(answer, options);
+                if (matched.length === 0) {
+                    alert("Please select or enter at least one valid option (e.g. A, C) for MSQ.");
+                    return;
+                }
+            }
         }
 
         const paper = ADMIN_STATE.activePaperData || getPaperById(ADMIN_STATE.selectedPaperId);
@@ -926,6 +1107,8 @@
             document.getElementById('pe-whitelist-ids').value = (paper.allowedCandidates || []).join(', ');
             document.getElementById('pe-pin-field').classList.toggle('hidden', mode !== 'PIN_PROTECTED');
             document.getElementById('pe-whitelist-field').classList.toggle('hidden', mode !== 'WHITELIST');
+            const retestSel = document.getElementById('pe-allow-retest');
+            if (retestSel) retestSel.value = paper.allowRetest !== false ? 'true' : 'false';
         } else {
             const existingOrder = getPaperOrder();
             const nextId = existingOrder.length > 0 ? Math.max(...existingOrder) + 1 : 1;
@@ -942,6 +1125,8 @@
             document.getElementById('pe-whitelist-ids').value = "";
             document.getElementById('pe-pin-field').classList.add('hidden');
             document.getElementById('pe-whitelist-field').classList.add('hidden');
+            const retestSel = document.getElementById('pe-allow-retest');
+            if (retestSel) retestSel.value = 'true';
         }
         modal.classList.remove('hidden');
     }
@@ -975,6 +1160,8 @@
         paper.accessMode = accessMode;
         paper.accessPin = accessPin;
         paper.allowedCandidates = allowedCandidates;
+        const retestEl = document.getElementById('pe-allow-retest');
+        paper.allowRetest = retestEl ? (retestEl.value !== 'false') : (paper.allowRetest !== false);
 
         const applyAllEl = document.getElementById('pe-apply-marks-all');
         if (applyAllEl && applyAllEl.checked && Array.isArray(paper.sections)) {
@@ -1034,9 +1221,9 @@
     function copySheetTemplate() {
         const sample = `Subject\tType\tSection\tQuestion\tOptionA\tOptionB\tOptionC\tOptionD\tCorrectAnswer\tTimeSeconds\tImageURL\tMarksCorrect\tMarksNegative
 Digital Electronics\tMCQ\tSection A\tHow many flip-flops are required to build a mod-16 ripple counter?\t2\t3\t4\t8\t4\t90\t\t4\t-1
+Digital Electronics\tMSQ\tSection A\tWhich of the following are sequential logic circuits?\tFlip-Flop\tMultiplexer\tShift Register\tDecoder\tA, C\t120\t\t4\t0
 Network Theory\tNUMERICAL\tSection B\tFind the equivalent resistance (in Ohms) of two $10\\,\\Omega$ resistors in parallel.\t\t\t\t\t5\t120\t\t4\t0
-Signals & Systems\tMCQ\tSection A\tThe Laplace transform of unit impulse function $\\delta(t)$ is:\t$1$\t$1/s$\t$s$\t$e^{-s}$\t$1$\t90\t\t4\t-1
-Analog Circuits\tMCQ\tSection A\tIn an ideal Op-Amp, the open-loop voltage gain is:\tZero\tUnity\tInfinite\tNegative\tInfinite\t90\t\t4\t-1`;
+Signals & Systems\tMCQ\tSection A\tThe Laplace transform of unit impulse function $\\delta(t)$ is:\t$1$\t$1/s$\t$s$\t$e^{-s}$\t$1$\t90\t\t4\t-1`;
 
         navigator.clipboard.writeText(sample).then(() => {
             alert("Sample ECE Excel/Sheets template copied to clipboard!");
@@ -1051,9 +1238,9 @@ Analog Circuits\tMCQ\tSection A\tIn an ideal Op-Amp, the open-loop voltage gain 
         const data = [
             ["Subject", "Type", "Section", "Question", "OptionA", "OptionB", "OptionC", "OptionD", "CorrectAnswer", "TimeSeconds", "ImageURL", "MarksCorrect", "MarksNegative"],
             ["Digital Electronics", "MCQ", "Section A", "How many flip-flops are required to build a mod-16 ripple counter?", "2", "3", "4", "8", "4", 90, "", 4, -1],
+            ["Digital Electronics", "MSQ", "Section A", "Which of the following are sequential logic circuits?", "Flip-Flop", "Multiplexer", "Shift Register", "Decoder", "A, C", 120, "", 4, 0],
             ["Network Theory", "NUMERICAL", "Section B", "Find the equivalent resistance (in Ohms) of two $10\\,\\Omega$ resistors in parallel.", "", "", "", "", "5", 120, "", 4, 0],
-            ["Signals & Systems", "MCQ", "Section A", "The Laplace transform of unit impulse function $\\delta(t)$ is:", "$1$", "$1/s$", "$s$", "$e^{-s}$", "$1$", 90, "", 4, -1],
-            ["Analog Circuits", "MCQ", "Section A", "In an ideal Op-Amp, the open-loop voltage gain is:", "Zero", "Unity", "Infinite", "Negative", "Infinite", 90, "", 4, -1]
+            ["Signals & Systems", "MCQ", "Section A", "The Laplace transform of unit impulse function $\\delta(t)$ is:", "$1$", "$1/s$", "$s$", "$e^{-s}$", "$1$", 90, "", 4, -1]
         ];
         const ws = XLSX.utils.aoa_to_sheet(data);
         const wb = XLSX.utils.book_new();
@@ -1065,9 +1252,9 @@ Analog Circuits\tMCQ\tSection A\tIn an ideal Op-Amp, the open-loop voltage gain 
         const csvContent = "data:text/csv;charset=utf-8," + encodeURIComponent(
 `Subject,Type,Section,Question,OptionA,OptionB,OptionC,OptionD,CorrectAnswer,TimeSeconds,ImageURL,MarksCorrect,MarksNegative
 Digital Electronics,MCQ,Section A,"How many flip-flops are required to build a mod-16 ripple counter?",2,3,4,8,4,90,,4,-1
+Digital Electronics,MSQ,Section A,"Which of the following are sequential logic circuits?",Flip-Flop,Multiplexer,Shift Register,Decoder,"A, C",120,,4,0
 Network Theory,NUMERICAL,Section B,"Find the equivalent resistance (in Ohms) of two 10 Ohm resistors in parallel.",,,,,5,120,,4,0
-Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function delta(t) is:",1,1/s,s,e^-s,1,90,,4,-1
-Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is:",Zero,Unity,Infinite,Negative,Infinite,90,,4,-1`
+Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function delta(t) is:",1,1/s,s,e^-s,1,90,,4,-1`
         );
         const a = document.createElement('a');
         a.href = csvContent;
@@ -1142,15 +1329,18 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
 
             if (cols.length >= 4) {
                 const subject = cols[0] || 'ECE General';
-                const type = (cols[1] || 'MCQ').toUpperCase().includes('NUM') ? 'NUMERICAL' : 'MCQ';
-                const section = cols[2] || (type === 'MCQ' ? 'Section A' : 'Section B');
+                const rawType = String(cols[1] || 'MCQ').trim().toUpperCase();
+                let type = 'MCQ';
+                if (rawType.includes('NUM') || rawType === 'NAT') type = 'NUMERICAL';
+                else if (rawType.includes('MSQ') || rawType.includes('MULTI')) type = 'MSQ';
+                const section = cols[2] || (type === 'NUMERICAL' ? 'Section B' : 'Section A');
                 const content = cols[3] || '';
 
                 let options = [];
                 let answer = '';
                 let timeSec = 120;
 
-                if (type === 'MCQ') {
+                if (isChoiceQuestionType(type)) {
                     options = [cols[4], cols[5], cols[6], cols[7]].filter(o => o !== undefined && o !== '');
                     if (options.length === 0) options = ['A', 'B', 'C', 'D'];
                     answer = cols[8] || options[0];
@@ -1261,6 +1451,7 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
             accessMode: existingPaper?.accessMode || "PUBLIC",
             accessPin: existingPaper?.accessPin || "",
             allowedCandidates: existingPaper?.allowedCandidates || [],
+            allowRetest: existingPaper ? (existingPaper.allowRetest !== false) : true,
             sections: sections
         };
 
@@ -1691,7 +1882,12 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
                 const keys = Object.keys(sub.answers);
                 cont.innerHTML = keys.map((qId, i) => {
                     const ans = sub.answers[qId];
-                    const val = ans.value !== null && ans.value !== '' ? ans.value : 'Skipped';
+                    let val = 'Skipped';
+                    if (Array.isArray(ans.value)) {
+                        val = ans.value.length > 0 ? ans.value.map(idx => String.fromCharCode(65 + Number(idx))).join(', ') : 'Skipped';
+                    } else if (ans.value !== null && ans.value !== '') {
+                        val = ans.value;
+                    }
                     const timeSpent = ans.timeSpentSec ? `Time spent: ${ans.timeSpentSec}s` : '';
                     return `
                     <div class="p-2.5 bg-slate-800/80 rounded-xl border border-slate-700/60 flex items-center justify-between">
@@ -1852,6 +2048,46 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
         await renderAdminViolations();
     }
 
+    function renderAdminSettingsRetestList() {
+        const container = document.getElementById('admin-settings-retest-list');
+        if (!container) return;
+        const order = getPaperOrder();
+        if (order.length === 0) {
+            container.innerHTML = '<div class="text-slate-500 italic py-2">No exam papers created yet.</div>';
+            return;
+        }
+        container.innerHTML = order.map(pid => {
+            const p = getPaperById(pid);
+            if (!p) return '';
+            const enabled = p.allowRetest !== false;
+            return `
+            <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
+                <div class="min-w-0">
+                    <span class="font-mono text-[11px] text-slate-400 mr-2">Paper ${pid}</span>
+                    <span class="font-bold text-slate-200 truncate">${escapeHtml(p.title || ('Brisance Exam ' + pid))}</span>
+                </div>
+                <button type="button" class="btn-settings-retest-toggle px-3 py-1 rounded-lg text-[11px] font-bold border transition ${enabled ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25' : 'bg-red-500/15 text-red-300 border-red-500/30 hover:bg-red-500/25'}" data-pid="${pid}">
+                    <i class="fas ${enabled ? 'fa-check-circle' : 'fa-ban'} mr-1"></i>${enabled ? 'Retest Enabled' : 'Retest Disabled'}
+                </button>
+            </div>`;
+        }).join('');
+
+        container.querySelectorAll('.btn-settings-retest-toggle').forEach(btn => {
+            btn.onclick = async () => {
+                const pid = parseInt(btn.getAttribute('data-pid'), 10);
+                const p = getPaperById(pid);
+                if (!p) return;
+                p.allowRetest = !(p.allowRetest !== false);
+                await FirebaseService.savePaper(p);
+                if (ADMIN_STATE.activePaperData && String(ADMIN_STATE.activePaperData.id) === String(pid)) {
+                    ADMIN_STATE.activePaperData = p;
+                    updatePaperRetestTag();
+                }
+                renderAdminSettingsRetestList();
+            };
+        });
+    }
+
     function renderAdminSettings() {
         const cfg = FirebaseService.getConfig();
         document.getElementById('fb-cfg-project').value = cfg.projectId || '';
@@ -1861,6 +2097,7 @@ Analog Circuits,MCQ,Section A,"In an ideal Op-Amp, the open-loop voltage gain is
         document.getElementById('fb-cfg-sender').value = cfg.messagingSenderId || '';
         document.getElementById('fb-cfg-app').value = cfg.appId || '';
         updateFirebaseStatusBadges();
+        renderAdminSettingsRetestList();
     }
 
     async function saveFirebaseConfigForm(e) {
