@@ -1147,21 +1147,12 @@
                 const maxDisplay = prev.maxScore || paperMaxMarks || 100;
                 const pct = maxDisplay > 0 ? Math.max(0, Math.min(100, Math.round((prev.score / maxDisplay) * 100))) : 0;
                 const retestAllowed = paperData.allowRetest !== false;
+                const showResult = paperData.showResult !== false;
                 const actionBtnHtml = retestAllowed
                     ? `<button class="btn-retake-test"><i class="fas fa-redo-alt mr-1.5"></i>Retake Test</button>`
                     : `<button type="button" disabled class="btn-retake-disabled"><i class="fas fa-lock mr-1.5"></i>Completed &bull; Retest Disabled</button>`;
-                return `
-                <div class="paper-card paper-card-completed p-5 relative group shadow-lg flex flex-col justify-between" ${retestAllowed ? `data-pid="${pid}"` : `data-retest-locked="${pid}"`}>
-                    <div>
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="tag-completed"><i class="fas fa-check-circle mr-1"></i>COMPLETED</span>
-                            <div class="flex items-center gap-1.5">
-                                ${accessBadge}
-                                <span class="text-[10px] text-emerald-300/90 font-mono bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-500/20">Paper ${displayNum}</span>
-                            </div>
-                        </div>
-                        <h3 class="text-white text-base font-extrabold leading-snug mb-2">${escapeHtml(paperData.title || ('Brisance Exam ' + displayNum))}</h3>
-                        <div class="flex flex-wrap gap-1.5 mb-3">${subjectPillsHtml}</div>
+                const scoreSummaryHtml = showResult
+                    ? `
                         <div class="mb-4 bg-slate-950/65 rounded-xl p-3 border border-emerald-500/20">
                             <div class="flex items-center justify-between text-[10px] uppercase font-bold tracking-wider mb-1">
                                 <span class="text-slate-400">Score Achieved</span>
@@ -1174,7 +1165,25 @@
                             <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                                 <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full" style="width:${pct}%"></div>
                             </div>
+                        </div>`
+                    : `
+                        <div class="mb-4 bg-slate-950/65 rounded-xl p-3 border border-slate-700/60 flex items-center gap-2.5 text-xs text-slate-300">
+                            <i class="fas fa-eye-slash text-amber-400"></i>
+                            <span>Submitted &bull; Results withheld by administrator</span>
+                        </div>`;
+                return `
+                <div class="paper-card paper-card-completed p-5 relative group shadow-lg flex flex-col justify-between" ${retestAllowed ? `data-pid="${pid}"` : `data-retest-locked="${pid}"`}>
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="tag-completed"><i class="fas fa-check-circle mr-1"></i>COMPLETED</span>
+                            <div class="flex items-center gap-1.5">
+                                ${accessBadge}
+                                <span class="text-[10px] text-emerald-300/90 font-mono bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-500/20">Paper ${displayNum}</span>
+                            </div>
                         </div>
+                        <h3 class="text-white text-base font-extrabold leading-snug mb-2">${escapeHtml(paperData.title || ('Brisance Exam ' + displayNum))}</h3>
+                        <div class="flex flex-wrap gap-1.5 mb-3">${subjectPillsHtml}</div>
+                        ${scoreSummaryHtml}
                     </div>
                     ${actionBtnHtml}
                 </div>`;
@@ -1736,12 +1745,23 @@
         document.getElementById('modal-submit').classList.add('hidden');
         document.getElementById('screen-result').classList.remove('hidden');
 
-        // Enforce paper retest setting on results screen
+        // Enforce paper retest & result visibility settings on results screen
         const retestAllowed = !(STATE.paper && STATE.paper.allowRetest === false);
+        const showResultImmediate = !(STATE.paper && STATE.paper.showResult === false);
+
         const btnRetake = document.getElementById('btn-retake');
         const retakeNote = document.getElementById('retake-disabled-note');
         if (btnRetake) btnRetake.classList.toggle('hidden', !retestAllowed);
         if (retakeNote) retakeNote.classList.toggle('hidden', retestAllowed);
+
+        const resHeading = document.getElementById('result-heading');
+        if (resHeading) resHeading.innerText = showResultImmediate ? 'Exam Results' : 'Exam Submitted';
+        const hiddenNoticeEl = document.getElementById('result-hidden-notice');
+        const scoreCardsEl = document.getElementById('result-score-cards');
+        const breakdownCardEl = document.getElementById('result-breakdown-card');
+        if (hiddenNoticeEl) hiddenNoticeEl.classList.toggle('hidden', showResultImmediate);
+        if (scoreCardsEl) scoreCardsEl.classList.toggle('hidden', !showResultImmediate);
+        if (breakdownCardEl) breakdownCardEl.classList.toggle('hidden', !showResultImmediate);
 
         let score = 0, correct = 0, wrong = 0;
         let totalMaxScore = 0;
@@ -1839,46 +1859,54 @@
                 ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-bold"><i class="fas fa-times text-[9px]"></i> Wrong (${qMarksNeg})</span>`
                 : `<span class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 text-xs font-semibold">Skipped (0)</span>`;
 
-            tbody.innerHTML += `
-                <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors ${rowClass}">
-                    <td class="px-4 py-3 font-bold text-gray-700">${idx + 1}</td>
-                    <td class="px-4 py-3 text-gray-500 text-xs font-semibold">${escapeHtml(q.sectionName || q.section || '—')}</td>
-                    <td class="px-4 py-3 text-gray-700 max-w-[200px] truncate">${escapeHtml(trunc(userDisp))}</td>
-                    <td class="px-4 py-3">${resultBadge}</td>
-                </tr>`;
+            if (showResultImmediate) {
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors ${rowClass}">
+                        <td class="px-4 py-3 font-bold text-gray-700">${idx + 1}</td>
+                        <td class="px-4 py-3 text-gray-500 text-xs font-semibold">${escapeHtml(q.sectionName || q.section || '—')}</td>
+                        <td class="px-4 py-3 text-gray-700 max-w-[200px] truncate">${escapeHtml(trunc(userDisp))}</td>
+                        <td class="px-4 py-3">${resultBadge}</td>
+                    </tr>`;
+            }
         });
-
-        document.getElementById('res-score').innerText = score;
-        document.getElementById('res-correct').innerText = correct;
-        document.getElementById('res-wrong').innerText = wrong;
-
-        const maxScoreEl = document.getElementById('res-max-score');
-        if (maxScoreEl) maxScoreEl.innerText = totalMaxScore || 100;
-
-        const paperSummary = getPaperMarkingSummary(STATE.paper);
-        const resCorrectSub = document.getElementById('res-correct-sub');
-        if (resCorrectSub) resCorrectSub.innerText = paperSummary.posUniform !== null ? `${paperSummary.posLabel} marks each` : 'Per-question marks';
-        const resWrongSub = document.getElementById('res-wrong-sub');
-        if (resWrongSub) resWrongSub.innerText = paperSummary.negUniform === 0 ? 'No negative marking' : (paperSummary.negUniform !== null ? `${paperSummary.negLabel} mark each` : 'Per-question negative');
 
         const resTitle = document.getElementById('result-paper-title');
         if (resTitle && STATE.paper) resTitle.innerText = STATE.paper.title;
 
-        const scoreBar = document.getElementById('score-bar');
-        if (scoreBar) {
-            const denom = totalMaxScore > 0 ? totalMaxScore : 100;
-            const pct = Math.max(0, Math.min(100, Math.round((score / denom) * 100)));
-            setTimeout(() => { scoreBar.style.width = pct + '%'; }, 100);
-        }
+        if (showResultImmediate) {
+            document.getElementById('res-score').innerText = score;
+            document.getElementById('res-correct').innerText = correct;
+            document.getElementById('res-wrong').innerText = wrong;
 
-        if (typeof renderMathInElement !== 'undefined') {
-            renderMathInElement(tbody, {
-                delimiters: [
-                    { left: "$$", right: "$$", display: true },
-                    { left: "$", right: "$", display: false }
-                ],
-                throwOnError: false
-            });
+            const maxScoreEl = document.getElementById('res-max-score');
+            if (maxScoreEl) maxScoreEl.innerText = totalMaxScore || 100;
+
+            const paperSummary = getPaperMarkingSummary(STATE.paper);
+            const resCorrectSub = document.getElementById('res-correct-sub');
+            if (resCorrectSub) resCorrectSub.innerText = paperSummary.posUniform !== null ? `${paperSummary.posLabel} marks each` : 'Per-question marks';
+            const resWrongSub = document.getElementById('res-wrong-sub');
+            if (resWrongSub) resWrongSub.innerText = paperSummary.negUniform === 0 ? 'No negative marking' : (paperSummary.negUniform !== null ? `${paperSummary.negLabel} mark each` : 'Per-question negative');
+
+            const scoreBar = document.getElementById('score-bar');
+            if (scoreBar) {
+                const denom = totalMaxScore > 0 ? totalMaxScore : 100;
+                const pct = Math.max(0, Math.min(100, Math.round((score / denom) * 100)));
+                setTimeout(() => { scoreBar.style.width = pct + '%'; }, 100);
+            }
+
+            if (typeof renderMathInElement !== 'undefined') {
+                renderMathInElement(tbody, {
+                    delimiters: [
+                        { left: "$$", right: "$$", display: true },
+                        { left: "$", right: "$", display: false }
+                    ],
+                    throwOnError: false
+                });
+            }
+        } else {
+            document.getElementById('res-score').innerText = '—';
+            document.getElementById('res-correct').innerText = '—';
+            document.getElementById('res-wrong').innerText = '—';
         }
 
         try {

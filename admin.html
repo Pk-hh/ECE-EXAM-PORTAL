@@ -263,6 +263,9 @@
                             <button type="button" id="btn-admin-toggle-retest" class="text-[10px] font-bold px-2.5 py-1 rounded-full border transition inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25" title="Click to enable or disable retest for this paper">
                                 <i class="fas fa-redo-alt"></i> <span id="admin-paper-retest-label">RETEST: ENABLED</span>
                             </button>
+                            <button type="button" id="btn-admin-toggle-result" class="text-[10px] font-bold px-2.5 py-1 rounded-full border transition inline-flex items-center gap-1.5 bg-blue-500/15 text-blue-300 border-blue-500/30 hover:bg-blue-500/25" title="Click to toggle immediate result vs hidden result for students">
+                                <i class="fas fa-eye"></i> <span id="admin-paper-result-label">RESULT: IMMEDIATE</span>
+                            </button>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <button id="btn-admin-add-question" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">
@@ -538,6 +541,27 @@
                             </div>
                         </div>
                         <div id="admin-settings-retest-list" class="space-y-2 pt-2 border-t border-slate-800/80 text-xs"></div>
+                    </div>
+
+                    <!-- Student Result Visibility Control (All Papers) -->
+                    <div class="admin-card p-5 space-y-3">
+                        <div class="flex items-center justify-between flex-wrap gap-3">
+                            <div>
+                                <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                    <i class="fas fa-eye text-indigo-400"></i> Student Result Visibility
+                                </h3>
+                                <p class="text-xs text-slate-400 mt-0.5">Choose whether students see their score and answer breakdown immediately after submission or if results stay hidden (admin-only).</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btn-result-show-all" class="px-3 py-1.5 bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 rounded-lg text-xs font-bold transition">
+                                    <i class="fas fa-eye mr-1"></i> Show Immediate (All)
+                                </button>
+                                <button type="button" id="btn-result-hide-all" class="px-3 py-1.5 bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 rounded-lg text-xs font-bold transition">
+                                    <i class="fas fa-eye-slash mr-1"></i> Hide Results (All)
+                                </button>
+                            </div>
+                        </div>
+                        <div id="admin-settings-result-list" class="space-y-2 pt-2 border-t border-slate-800/80 text-xs"></div>
                     </div>
 
                     <!-- Admin Security PIN -->
@@ -1013,15 +1037,26 @@ Signals & Systems	MCQ	Section A	The Laplace transform of unit impulse function $
                     </div>
                 </div>
 
-                <!-- Retest Option -->
-                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
-                    <label class="block text-xs font-bold text-blue-400 uppercase flex items-center gap-1.5">
-                        <i class="fas fa-redo-alt"></i> Retest / Retake Option
-                    </label>
-                    <select id="pe-allow-retest" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-medium">
-                        <option value="true">Enabled — Students can retake this exam after submission</option>
-                        <option value="false">Disabled — Single attempt only (no retake allowed)</option>
-                    </select>
+                <!-- Retest & Result Visibility Options -->
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-blue-400 uppercase flex items-center gap-1.5 mb-1.5">
+                            <i class="fas fa-redo-alt"></i> Retest / Retake Option
+                        </label>
+                        <select id="pe-allow-retest" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-medium">
+                            <option value="true">Enabled — Students can retake this exam after submission</option>
+                            <option value="false">Disabled — Single attempt only (no retake allowed)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-400 uppercase flex items-center gap-1.5 mb-1.5">
+                            <i class="fas fa-eye"></i> Student Result Visibility
+                        </label>
+                        <select id="pe-show-result" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-blue-500 font-medium">
+                            <option value="true">Show Immediate — Display score &amp; breakdown right after submission</option>
+                            <option value="false">Do Not Show — Hide score &amp; breakdown from students (Admin only)</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2">

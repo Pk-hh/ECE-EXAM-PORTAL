@@ -316,8 +316,11 @@
         bindClick('btn-admin-add-question', () => openQuestionEditor(-1));
         bindClick('btn-admin-add-paper', () => openPaperEditor(null));
         bindClick('btn-admin-toggle-retest', toggleSelectedPaperRetest);
+        bindClick('btn-admin-toggle-result', toggleSelectedPaperResult);
         bindClick('btn-retest-enable-all', () => setRetestForAllPapers(true));
         bindClick('btn-retest-disable-all', () => setRetestForAllPapers(false));
+        bindClick('btn-result-show-all', () => setResultVisibilityForAllPapers(true));
+        bindClick('btn-result-hide-all', () => setResultVisibilityForAllPapers(false));
         bindClick('btn-admin-edit-paper', () => {
             if (!ADMIN_STATE.selectedPaperId) {
                 alert("Please select or create a paper first.");
@@ -646,6 +649,7 @@
             }
         }
         updatePaperRetestTag();
+        updatePaperResultTag();
     }
 
     function updatePaperRetestTag() {
@@ -667,21 +671,48 @@
         }
     }
 
-    async function toggleSelectedPaperRetest() {
+    function updatePaperResultTag() {
+        const btn = document.getElementById('btn-admin-toggle-result');
+        const label = document.getElementById('admin-paper-result-label');
+        if (!btn || !label) return;
+        if (!ADMIN_STATE.activePaperData) {
+            btn.classList.add('hidden');
+            return;
+        }
+        btn.classList.remove('hidden');
+        const immediate = ADMIN_STATE.activePaperData.showResult !== false;
+        if (immediate) {
+            btn.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full border transition inline-flex items-center gap-1.5 bg-blue-500/15 text-blue-300 border-blue-500/30 hover:bg-blue-500/25';
+            btn.querySelector('i').className = 'fas fa-eye';
+            label.innerText = 'RESULT: IMMEDIATE';
+        } else {
+            btn.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full border transition inline-flex items-center gap-1.5 bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25';
+            btn.querySelector('i').className = 'fas fa-eye-slash';
+            label.innerText = 'RESULT: HIDDEN';
+        }
+    }
+
+    async function toggleSelectedPaperBoolean(prop) {
         const paper = ADMIN_STATE.activePaperData || getPaperById(ADMIN_STATE.selectedPaperId);
         if (!paper) {
             alert("Please select or create a paper first.");
             return;
         }
-        const nextState = !(paper.allowRetest !== false);
-        paper.allowRetest = nextState;
+        paper[prop] = !(paper[prop] !== false);
         await FirebaseService.savePaper(paper);
         ADMIN_STATE.activePaperData = paper;
         updatePaperRetestTag();
-        if (ADMIN_STATE.currentTab === 'settings') renderAdminSettingsRetestList();
+        updatePaperResultTag();
+        if (ADMIN_STATE.currentTab === 'settings') {
+            renderAdminSettingsRetestList();
+            renderAdminSettingsResultList();
+        }
     }
 
-    async function setRetestForAllPapers(enabled) {
+    function toggleSelectedPaperRetest() { return toggleSelectedPaperBoolean('allowRetest'); }
+    function toggleSelectedPaperResult() { return toggleSelectedPaperBoolean('showResult'); }
+
+    async function setAllPapersBoolean(prop, enabled, messageBuilder) {
         try { await syncPapersFromFirebase(); } catch(e) {}
         const order = getPaperOrder();
         if (order.length === 0) {
@@ -691,7 +722,7 @@
         for (const pid of order) {
             const p = getPaperById(pid);
             if (p) {
-                p.allowRetest = !!enabled;
+                p[prop] = !!enabled;
                 await FirebaseService.savePaper(p);
                 if (ADMIN_STATE.activePaperData && String(ADMIN_STATE.activePaperData.id) === String(pid)) {
                     ADMIN_STATE.activePaperData = p;
@@ -699,8 +730,18 @@
             }
         }
         updatePaperRetestTag();
+        updatePaperResultTag();
         renderAdminSettingsRetestList();
-        alert(`Retest option ${enabled ? 'ENABLED' : 'DISABLED'} for all ${order.length} paper(s).`);
+        renderAdminSettingsResultList();
+        alert(messageBuilder(order.length));
+    }
+
+    function setRetestForAllPapers(enabled) {
+        return setAllPapersBoolean('allowRetest', enabled, (n) => `Retest option ${enabled ? 'ENABLED' : 'DISABLED'} for all ${n} paper(s).`);
+    }
+
+    function setResultVisibilityForAllPapers(showImmediate) {
+        return setAllPapersBoolean('showResult', showImmediate, (n) => `Student results set to ${showImmediate ? 'SHOW IMMEDIATELY' : 'HIDDEN'} for all ${n} paper(s).`);
     }
 
     function populateAdminSubjectFilter() {
@@ -1114,6 +1155,8 @@
             document.getElementById('pe-whitelist-field').classList.toggle('hidden', mode !== 'WHITELIST');
             const retestSel = document.getElementById('pe-allow-retest');
             if (retestSel) retestSel.value = paper.allowRetest !== false ? 'true' : 'false';
+            const showResultSel = document.getElementById('pe-show-result');
+            if (showResultSel) showResultSel.value = paper.showResult !== false ? 'true' : 'false';
         } else {
             const existingOrder = getPaperOrder();
             const nextId = existingOrder.length > 0 ? Math.max(...existingOrder) + 1 : 1;
@@ -1132,6 +1175,8 @@
             document.getElementById('pe-whitelist-field').classList.add('hidden');
             const retestSel = document.getElementById('pe-allow-retest');
             if (retestSel) retestSel.value = 'true';
+            const showResultSel = document.getElementById('pe-show-result');
+            if (showResultSel) showResultSel.value = 'true';
         }
         modal.classList.remove('hidden');
     }
@@ -1167,6 +1212,8 @@
         paper.allowedCandidates = allowedCandidates;
         const retestEl = document.getElementById('pe-allow-retest');
         paper.allowRetest = retestEl ? (retestEl.value !== 'false') : (paper.allowRetest !== false);
+        const showResultEl = document.getElementById('pe-show-result');
+        paper.showResult = showResultEl ? (showResultEl.value !== 'false') : (paper.showResult !== false);
 
         const applyAllEl = document.getElementById('pe-apply-marks-all');
         if (applyAllEl && applyAllEl.checked && Array.isArray(paper.sections)) {
@@ -1457,6 +1504,7 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
             accessPin: existingPaper?.accessPin || "",
             allowedCandidates: existingPaper?.allowedCandidates || [],
             allowRetest: existingPaper ? (existingPaper.allowRetest !== false) : true,
+            showResult: existingPaper ? (existingPaper.showResult !== false) : true,
             sections: sections
         };
 
@@ -2053,8 +2101,8 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
         await renderAdminViolations();
     }
 
-    function renderAdminSettingsRetestList() {
-        const container = document.getElementById('admin-settings-retest-list');
+    function renderSettingsPaperToggleList({ containerId, prop, trueLabel, falseLabel, trueClass, falseClass, trueIcon, falseIcon, onAfterToggle }) {
+        const container = document.getElementById(containerId);
         if (!container) return;
         const order = getPaperOrder();
         if (order.length === 0) {
@@ -2064,32 +2112,61 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
         container.innerHTML = order.map(pid => {
             const p = getPaperById(pid);
             if (!p) return '';
-            const enabled = p.allowRetest !== false;
+            const enabled = p[prop] !== false;
             return `
             <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
                 <div class="min-w-0">
                     <span class="font-mono text-[11px] text-slate-400 mr-2">Paper ${pid}</span>
                     <span class="font-bold text-slate-200 truncate">${escapeHtml(p.title || ('Brisance Exam ' + pid))}</span>
                 </div>
-                <button type="button" class="btn-settings-retest-toggle px-3 py-1 rounded-lg text-[11px] font-bold border transition ${enabled ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25' : 'bg-red-500/15 text-red-300 border-red-500/30 hover:bg-red-500/25'}" data-pid="${pid}">
-                    <i class="fas ${enabled ? 'fa-check-circle' : 'fa-ban'} mr-1"></i>${enabled ? 'Retest Enabled' : 'Retest Disabled'}
+                <button type="button" class="btn-settings-flag-toggle px-3 py-1 rounded-lg text-[11px] font-bold border transition ${enabled ? trueClass : falseClass}" data-pid="${pid}">
+                    <i class="fas ${enabled ? trueIcon : falseIcon} mr-1"></i>${enabled ? trueLabel : falseLabel}
                 </button>
             </div>`;
         }).join('');
 
-        container.querySelectorAll('.btn-settings-retest-toggle').forEach(btn => {
+        container.querySelectorAll('.btn-settings-flag-toggle').forEach(btn => {
             btn.onclick = async () => {
                 const pid = parseInt(btn.getAttribute('data-pid'), 10);
                 const p = getPaperById(pid);
                 if (!p) return;
-                p.allowRetest = !(p.allowRetest !== false);
+                p[prop] = !(p[prop] !== false);
                 await FirebaseService.savePaper(p);
                 if (ADMIN_STATE.activePaperData && String(ADMIN_STATE.activePaperData.id) === String(pid)) {
                     ADMIN_STATE.activePaperData = p;
                     updatePaperRetestTag();
+                    updatePaperResultTag();
                 }
-                renderAdminSettingsRetestList();
+                if (onAfterToggle) onAfterToggle();
             };
+        });
+    }
+
+    function renderAdminSettingsRetestList() {
+        renderSettingsPaperToggleList({
+            containerId: 'admin-settings-retest-list',
+            prop: 'allowRetest',
+            trueLabel: 'Retest Enabled',
+            falseLabel: 'Retest Disabled',
+            trueClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25',
+            falseClass: 'bg-red-500/15 text-red-300 border-red-500/30 hover:bg-red-500/25',
+            trueIcon: 'fa-check-circle',
+            falseIcon: 'fa-ban',
+            onAfterToggle: renderAdminSettingsRetestList
+        });
+    }
+
+    function renderAdminSettingsResultList() {
+        renderSettingsPaperToggleList({
+            containerId: 'admin-settings-result-list',
+            prop: 'showResult',
+            trueLabel: 'Show Immediate',
+            falseLabel: 'Hidden (Admin Only)',
+            trueClass: 'bg-blue-500/15 text-blue-300 border-blue-500/30 hover:bg-blue-500/25',
+            falseClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25',
+            trueIcon: 'fa-eye',
+            falseIcon: 'fa-eye-slash',
+            onAfterToggle: renderAdminSettingsResultList
         });
     }
 
@@ -2104,6 +2181,7 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
         updateFirebaseStatusBadges();
         try { await syncPapersFromFirebase(); } catch(e) { console.warn(e); }
         renderAdminSettingsRetestList();
+        renderAdminSettingsResultList();
     }
 
     async function saveFirebaseConfigForm(e) {
@@ -2122,6 +2200,7 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
         if (res.success) {
             try { await syncPapersFromFirebase(); } catch(err) {}
             renderAdminSettingsRetestList();
+            renderAdminSettingsResultList();
         }
         alert(res.message);
     }
