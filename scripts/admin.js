@@ -129,46 +129,35 @@
         }
     }
 
-    // 2. ADMIN STATE & PAPER HELPERS
+    // 2. ADMIN STATE & PAPER HELPERS (Firebase-Only)
     const ADMIN_STATE = {
         currentTab: 'overview',
+        papers: [],
         selectedPaperId: null,
         activePaperData: null,
         editingQuestionIdx: -1
     };
 
-    function getPaperOrder() {
-        let deleted = [];
-        try {
-            deleted = JSON.parse(localStorage.getItem("jee_deleted_papers") || "[]").map(Number);
-        } catch(e) {}
+    async function syncPapersFromFirebase() {
+        if (typeof FirebaseService === 'undefined') return [];
+        ADMIN_STATE.papers = await FirebaseService.getPapers();
+        return ADMIN_STATE.papers;
+    }
 
+    function getPaperOrder() {
         const order = [];
-        try {
-            const customPapers = JSON.parse(localStorage.getItem("jee_custom_papers") || "[]");
-            customPapers.forEach(p => {
-                const pid = Number(p.id);
-                if (pid && !order.includes(pid) && !deleted.includes(pid)) {
-                    order.push(pid);
-                }
-            });
-            order.sort((a, b) => a - b);
-        } catch(e) {}
+        (ADMIN_STATE.papers || []).forEach(p => {
+            const pid = Number(p.id);
+            if (pid && !order.includes(pid)) {
+                order.push(pid);
+            }
+        });
+        order.sort((a, b) => a - b);
         return order;
     }
 
     function getPaperById(paperId) {
-        try {
-            const deleted = JSON.parse(localStorage.getItem("jee_deleted_papers") || "[]").map(Number);
-            if (deleted.includes(Number(paperId))) return null;
-        } catch(e) {}
-
-        try {
-            const customPapers = JSON.parse(localStorage.getItem("jee_custom_papers") || "[]");
-            return customPapers.find(p => String(p.id) === String(paperId)) || null;
-        } catch(e) {
-            return null;
-        }
+        return (ADMIN_STATE.papers || []).find(p => String(p.id) === String(paperId)) || null;
     }
 
     function getSubjectBadgeClass(subjectName) {
@@ -213,11 +202,10 @@
 
         updateFirebaseStatusBadges();
         try {
-            if (typeof FirebaseService !== 'undefined') {
-                await FirebaseService.getPapers();
-            }
+            await syncPapersFromFirebase();
         } catch(e) {
-            console.warn("Cloud paper sync warning:", e);
+            console.error("Firebase paper sync error:", e);
+            alert("Unable to load papers from Firebase: " + (e.message || e));
         }
         switchAdminTab(ADMIN_STATE.currentTab || 'overview');
     }
@@ -257,7 +245,7 @@
         const btnRefreshOverview = document.getElementById('btn-refresh-overview');
         if (btnRefreshOverview) {
             btnRefreshOverview.onclick = async () => {
-                if (typeof FirebaseService !== 'undefined') await FirebaseService.getPapers();
+                try { await syncPapersFromFirebase(); } catch(e) { console.warn(e); }
                 renderAdminOverview();
             };
         }
@@ -399,7 +387,7 @@
         }
 
         bindClick('btn-clear-students', async () => {
-            if (confirm("Clear ALL authorized students from the whitelist (both local and Firestore)?")) {
+            if (confirm("Clear ALL authorized students from the Firestore whitelist?")) {
                 await FirebaseService.clearStudents();
                 await renderAdminStudents();
             }
@@ -442,9 +430,11 @@
         if (formFb) formFb.onsubmit = saveFirebaseConfigForm;
 
         bindClick('btn-admin-reset-local', async () => {
-            await FirebaseService.saveConfig({ apiKey: "", authDomain: "", projectId: "", storageBucket: "", messagingSenderId: "", appId: "" });
+            const res = await FirebaseService.resetToDefaultConfig();
             updateFirebaseStatusBadges();
-            alert("Reset to Local Fallback mode.");
+            try { await syncPapersFromFirebase(); } catch(e) {}
+            renderAdminSettings();
+            alert(res.message || "Reset to default Firebase configuration.");
         });
 
         bindClick('btn-save-admin-pin', () => {
@@ -517,12 +507,12 @@
             if (desc) desc.innerText = "Live Cloud Firestore database is active and syncing real-time.";
         } else {
             if (badge) badge.className = "badge-offline text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1";
-            if (statusText) statusText.innerText = "Local Fallback";
+            if (statusText) statusText.innerText = "Firebase Disconnected";
             if (livePill) {
                 livePill.className = "badge-offline px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5";
-                livePill.innerHTML = '<span class="w-2 h-2 rounded-full bg-current"></span> Offline / Local Fallback';
+                livePill.innerHTML = '<span class="w-2 h-2 rounded-full bg-current"></span> Disconnected';
             }
-            if (desc) desc.innerText = "Running in local browser storage mode. Enter your Firebase project keys below to connect.";
+            if (desc) desc.innerText = "Firebase connection is required (no local storage fallback). Enter your Firebase project keys below to connect.";
         }
     }
 
@@ -548,12 +538,20 @@
 
     // 6. OVERVIEW TAB
     async function renderAdminOverview() {
-        const [subs, vios, papers, students] = await Promise.all([
-            FirebaseService.getSubmissions(),
-            FirebaseService.getViolations(),
-            FirebaseService.getPapers(),
-            FirebaseService.getStudents()
-        ]);
+        let subs = [], vios = [], papers = [], students = [];
+        try {
+            [subs, vios, papers, students] = await Promise.all([
+                FirebaseService.getSubmissions(),
+                FirebaseService.getViolations(),
+                FirebaseService.getPapers(),
+                FirebaseService.getStudents()
+            ]);
+            ADMIN_STATE.papers = papers;
+        } catch(e) {
+            console.error("Failed to fetch overview from Firebase:", e);
+            alert("Failed to load data from Firebase: " + (e.message || e));
+            return;
+        }
 
         const totalSubs = subs.length;
         let avgPct = 0;
@@ -684,6 +682,7 @@
     }
 
     async function setRetestForAllPapers(enabled) {
+        try { await syncPapersFromFirebase(); } catch(e) {}
         const order = getPaperOrder();
         if (order.length === 0) {
             alert("No papers available.");
@@ -719,9 +718,15 @@
         filterEl.value = subjects.includes(currentVal) ? currentVal : 'ALL';
     }
 
-    function renderAdminPapers() {
+    async function renderAdminPapers() {
         const select = document.getElementById('admin-paper-select');
         if (!select) return;
+
+        try {
+            await syncPapersFromFirebase();
+        } catch(e) {
+            console.error("Failed to fetch papers from Firebase:", e);
+        }
 
         const order = getPaperOrder();
         if (order.length === 0) {
@@ -2043,7 +2048,7 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
     }
 
     async function clearViolationsLog() {
-        if (!confirm("Clear ALL security incident logs (both local and Firestore)?")) return;
+        if (!confirm("Clear ALL security incident logs from Firestore?")) return;
         await FirebaseService.clearViolations();
         await renderAdminViolations();
     }
@@ -2088,7 +2093,7 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
         });
     }
 
-    function renderAdminSettings() {
+    async function renderAdminSettings() {
         const cfg = FirebaseService.getConfig();
         document.getElementById('fb-cfg-project').value = cfg.projectId || '';
         document.getElementById('fb-cfg-key').value = cfg.apiKey || '';
@@ -2097,6 +2102,7 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
         document.getElementById('fb-cfg-sender').value = cfg.messagingSenderId || '';
         document.getElementById('fb-cfg-app').value = cfg.appId || '';
         updateFirebaseStatusBadges();
+        try { await syncPapersFromFirebase(); } catch(e) { console.warn(e); }
         renderAdminSettingsRetestList();
     }
 
@@ -2113,6 +2119,10 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
 
         const res = await FirebaseService.saveConfig(newCfg);
         updateFirebaseStatusBadges();
+        if (res.success) {
+            try { await syncPapersFromFirebase(); } catch(err) {}
+            renderAdminSettingsRetestList();
+        }
         alert(res.message);
     }
 

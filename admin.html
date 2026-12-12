@@ -105,7 +105,7 @@
                     </h1>
                     <div class="flex items-center gap-2 mt-0.5">
                         <span id="admin-fb-badge" class="badge-offline text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-current"></span> <span id="admin-fb-status">Local Fallback</span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-current"></span> <span id="admin-fb-status">Connecting...</span>
                         </span>
                     </div>
                 </div>
@@ -473,10 +473,10 @@
                         <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
                             <div>
                                 <h3 class="font-bold text-white text-sm">Firebase Connection Status</h3>
-                                <p class="text-xs text-slate-400 mt-0.5" id="fb-status-desc">Currently running in local browser storage mode.</p>
+                                <p class="text-xs text-slate-400 mt-0.5" id="fb-status-desc">Firebase-only mode: all papers, students, and results are fetched directly from Firestore.</p>
                             </div>
                             <span id="fb-live-pill" class="badge-offline px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-current"></span> Offline / Local
+                                <span class="w-2 h-2 rounded-full bg-current"></span> Disconnected
                             </span>
                         </div>
 
@@ -513,7 +513,7 @@
                                     <i class="fas fa-save mr-1.5"></i> Save &amp; Connect Firebase
                                 </button>
                                 <button type="button" id="btn-admin-reset-local" class="text-xs text-slate-400 hover:text-slate-200">
-                                    Clear &amp; Use Local Storage
+                                    Reset to Default Firebase
                                 </button>
                             </div>
                         </form>

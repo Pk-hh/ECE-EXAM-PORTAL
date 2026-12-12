@@ -21,22 +21,17 @@
         }
     };
 
-    // 2. PAPER LOADER
+    // 2. PAPER LOADER (Firebase-Only)
+    let FIREBASE_PAPERS = [];
+
+    async function syncPapersFromFirebase() {
+        if (typeof FirebaseService === 'undefined') return [];
+        FIREBASE_PAPERS = await FirebaseService.getPapers();
+        return FIREBASE_PAPERS;
+    }
+
     function generatePaperByID(paperId) {
-        try {
-            const deleted = JSON.parse(localStorage.getItem("jee_deleted_papers") || "[]").map(Number);
-            if (deleted.includes(Number(paperId))) {
-                return null;
-            }
-        } catch(e) {}
-
-        try {
-            const customPapers = JSON.parse(localStorage.getItem("jee_custom_papers") || "[]");
-            const custom = customPapers.find(p => String(p.id) === String(paperId));
-            if (custom) return custom;
-        } catch(e) {}
-
-        return null;
+        return (FIREBASE_PAPERS || []).find(p => String(p.id) === String(paperId)) || null;
     }
 
     // 3. STUDENT VERIFICATION & EXAM STATE
@@ -44,11 +39,14 @@
     let CURRENT_CANDIDATE_ID = "";
     let CURRENT_STUDENT_PROFILE = null;
     try {
-        const storedId = (localStorage.getItem("jee_candidate_id") || "").trim().toUpperCase();
+        localStorage.removeItem("jee_candidate_id");
+        localStorage.removeItem("jee_student_name");
+        localStorage.removeItem("jee_sec_session");
+        const storedId = (sessionStorage.getItem("jee_candidate_id") || "").trim().toUpperCase();
         if (storedId && !RESERVED_IDS.includes(storedId)) {
             CURRENT_CANDIDATE_ID = storedId;
         } else if (RESERVED_IDS.includes(storedId)) {
-            localStorage.removeItem("jee_candidate_id");
+            sessionStorage.removeItem("jee_candidate_id");
         }
     } catch(e) {}
 
@@ -75,7 +73,6 @@
     Object.freeze(CONFIG);
 
     const SESSION_KEY = 'jee_sec_session';
-    const HISTORY_KEY = 'jee_sec_history';
 
     // 4. SECURITY UTILITIES
     const Security = {
@@ -611,13 +608,11 @@
             }
         });
 
-        // Sync latest papers from Firestore before rendering
+        // Sync latest papers strictly from Firebase Firestore before rendering
         try {
-            if (typeof FirebaseService !== 'undefined') {
-                await FirebaseService.getPapers();
-            }
+            await syncPapersFromFirebase();
         } catch(e) {
-            console.warn("Initial paper sync warning:", e);
+            console.error("Initial Firebase paper sync error:", e);
         }
 
         // Verify stored candidate ID if present
@@ -751,6 +746,7 @@
         CURRENT_CANDIDATE_ID = "";
         CURRENT_STUDENT_PROFILE = null;
         try {
+            sessionStorage.removeItem("jee_candidate_id");
             localStorage.removeItem("jee_candidate_id");
             localStorage.removeItem("jee_student_name");
         } catch(e) {}
@@ -792,9 +788,6 @@
             const matched = students.find(s => String(s.candidateId).trim().toUpperCase() === cleanId);
             if (matched) {
                 CURRENT_STUDENT_PROFILE = matched;
-                if (matched.name) {
-                    localStorage.setItem("jee_student_name", matched.name);
-                }
                 updateCandidateIdDisplay();
             }
         } catch(e) {}
@@ -833,12 +826,7 @@
 
             CURRENT_CANDIDATE_ID = result.student.candidateId;
             CURRENT_STUDENT_PROFILE = result.student;
-            localStorage.setItem("jee_candidate_id", CURRENT_CANDIDATE_ID);
-            if (result.student.name) {
-                localStorage.setItem("jee_student_name", result.student.name);
-            } else {
-                localStorage.removeItem("jee_student_name");
-            }
+            try { sessionStorage.setItem("jee_candidate_id", CURRENT_CANDIDATE_ID); } catch(e) {}
 
             const gate = document.getElementById('student-auth-gate');
             const papersSec = document.getElementById('student-papers-section');
@@ -895,10 +883,7 @@
 
     function getResolvedStudentName() {
         const p = CURRENT_STUDENT_PROFILE;
-        let raw = p ? (p.name || p.candidateName || p.CandidateName || p.studentName || p.StudentName || p.fullName || '') : '';
-        if (!raw) {
-            try { raw = localStorage.getItem("jee_student_name") || ''; } catch(e) {}
-        }
+        const raw = p ? (p.name || p.candidateName || p.CandidateName || p.studentName || p.StudentName || p.fullName || '') : '';
         const trimmed = String(raw || '').trim();
         if (!trimmed || trimmed.toUpperCase() === String(CURRENT_CANDIDATE_ID || '').trim().toUpperCase()) {
             return '';
@@ -932,24 +917,16 @@
         document.getElementById('modal-candidate-id').classList.remove('hidden');
     }
 
-    // 9. PAPER GRID RENDERING
+    // 9. PAPER GRID RENDERING (Firebase-Only)
     function getPaperOrder() {
-        let deleted = [];
-        try {
-            deleted = JSON.parse(localStorage.getItem("jee_deleted_papers") || "[]").map(Number);
-        } catch(e) {}
-
         const order = [];
-        try {
-            const customPapers = JSON.parse(localStorage.getItem("jee_custom_papers") || "[]");
-            customPapers.forEach(p => {
-                const pid = Number(p.id);
-                if (pid && !order.includes(pid) && !deleted.includes(pid)) {
-                    order.push(pid);
-                }
-            });
-            order.sort((a, b) => a - b);
-        } catch(e) {}
+        (FIREBASE_PAPERS || []).forEach(p => {
+            const pid = Number(p.id);
+            if (pid && !order.includes(pid)) {
+                order.push(pid);
+            }
+        });
+        order.sort((a, b) => a - b);
         return order;
     }
 
@@ -1049,39 +1026,17 @@
         if (!cleanId) return map;
 
         if (typeof FirebaseService !== 'undefined' && typeof FirebaseService.getCandidateSubmissions === 'function') {
-            try {
-                const subs = await FirebaseService.getCandidateSubmissions(cleanId);
-                subs.forEach(s => {
-                    const pidKey = String(s.paperId ?? '');
-                    if (pidKey && !map[pidKey]) {
-                        map[pidKey] = {
-                            score: s.score ?? 0,
-                            maxScore: s.maxScore || 100,
-                            timestamp: s.timestamp || ''
-                        };
-                    }
-                });
-            } catch(e) {}
-        }
-
-        const isOnline = typeof FirebaseService !== 'undefined' && FirebaseService.isOnline();
-        if (!isOnline) {
-            try {
-                const rawHist = localStorage.getItem(HISTORY_KEY);
-                if (rawHist) {
-                    const decrypted = Security.decryptStorage(rawHist);
-                    if (decrypted && typeof decrypted === 'object') {
-                        Object.entries(decrypted).forEach(([k, v]) => {
-                            if (k.startsWith(cleanId + '_')) {
-                                const pidKey = k.slice(cleanId.length + 1);
-                                if (pidKey && !map[pidKey]) map[pidKey] = v;
-                            } else if (v && String(v.candidateId || '').toUpperCase() === cleanId && !map[k]) {
-                                map[k] = v;
-                            }
-                        });
-                    }
+            const subs = await FirebaseService.getCandidateSubmissions(cleanId);
+            subs.forEach(s => {
+                const pidKey = String(s.paperId ?? '');
+                if (pidKey && !map[pidKey]) {
+                    map[pidKey] = {
+                        score: s.score ?? 0,
+                        maxScore: s.maxScore || 100,
+                        timestamp: s.timestamp || ''
+                    };
                 }
-            } catch(e) {}
+            });
         }
         return map;
     }
@@ -1089,6 +1044,19 @@
     async function renderPaperGrid() {
         const grid = document.getElementById('paper-grid');
         if (!grid || !CURRENT_CANDIDATE_ID) return;
+
+        try {
+            await syncPapersFromFirebase();
+        } catch(e) {
+            console.error("Failed to load papers from Firebase:", e);
+            grid.innerHTML = `
+            <div class="col-span-full py-12 text-center text-red-300 bg-red-950/30 border border-red-800/60 rounded-2xl p-6">
+                <i class="fas fa-exclamation-triangle text-2xl mb-2"></i>
+                <h4 class="font-bold text-sm mb-1">Unable to load papers from Firebase</h4>
+                <p class="text-xs text-red-300/80">Please check your internet connection and refresh.</p>
+            </div>`;
+            return;
+        }
 
         const order = getPaperOrder();
         updateCandidateIdDisplay();
@@ -1251,9 +1219,19 @@
             return;
         }
         try {
-            const paper = generatePaperByID(id);
+            let paper = null;
+            if (typeof FirebaseService !== 'undefined' && typeof FirebaseService.getPaperById === 'function') {
+                paper = await FirebaseService.getPaperById(id);
+                if (paper) {
+                    const idx = FIREBASE_PAPERS.findIndex(p => String(p.id) === String(id));
+                    if (idx >= 0) FIREBASE_PAPERS[idx] = paper;
+                    else FIREBASE_PAPERS.push(paper);
+                }
+            } else {
+                paper = generatePaperByID(id);
+            }
             if (!paper) {
-                alert("This exam paper could not be found.");
+                alert("This exam paper could not be found in Firebase.");
                 return;
             }
 
@@ -1368,7 +1346,7 @@
     function checkPreviousSession() {
         const alertEl = document.getElementById('resume-alert');
         if (!alertEl) return;
-        const raw = localStorage.getItem(SESSION_KEY);
+        const raw = sessionStorage.getItem(SESSION_KEY);
         if (raw && CURRENT_CANDIDATE_ID) {
             alertEl.classList.remove('hidden');
         } else {
@@ -1381,17 +1359,23 @@
             showVerificationGate("Please verify your Roll Number to resume.");
             return;
         }
-        const savedRaw = localStorage.getItem(SESSION_KEY);
+        const savedRaw = sessionStorage.getItem(SESSION_KEY);
         if (!savedRaw) return;
         const saved = Security.decryptStorage(savedRaw);
-        if (!saved) { alert("Session corrupted"); localStorage.removeItem(SESSION_KEY); return; }
+        if (!saved) { alert("Session corrupted"); sessionStorage.removeItem(SESSION_KEY); return; }
 
         if (saved.paper && saved.paper.id) {
-            const latestPaper = generatePaperByID(saved.paper.id) || saved.paper;
+            let latestPaper = saved.paper;
+            try {
+                if (typeof FirebaseService !== 'undefined' && typeof FirebaseService.getPaperById === 'function') {
+                    const fbPaper = await FirebaseService.getPaperById(saved.paper.id);
+                    if (fbPaper) latestPaper = fbPaper;
+                }
+            } catch(e) {}
             if (latestPaper.allowRetest === false) {
                 const historyMap = await getCandidatePaperHistoryMap(CURRENT_CANDIDATE_ID);
                 if (historyMap[String(latestPaper.id)]) {
-                    localStorage.removeItem(SESSION_KEY);
+                    sessionStorage.removeItem(SESSION_KEY);
                     checkPreviousSession();
                     alert("You have already submitted this exam and retest is disabled by the administrator.");
                     return;
@@ -1747,7 +1731,7 @@
         clearInterval(STATE.timerInterval);
         if (QUESTION_PACE_INTERVAL) clearInterval(QUESTION_PACE_INTERVAL);
         disableProctoring();
-        localStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(SESSION_KEY);
         document.getElementById('screen-exam').classList.add('hidden');
         document.getElementById('modal-submit').classList.add('hidden');
         document.getElementById('screen-result').classList.remove('hidden');
@@ -1887,27 +1871,6 @@
             setTimeout(() => { scoreBar.style.width = pct + '%'; }, 100);
         }
 
-        try {
-            let hist = {};
-            const rawHist = localStorage.getItem(HISTORY_KEY);
-            if (rawHist) {
-                const decrypted = Security.decryptStorage(rawHist);
-                if (decrypted) hist = decrypted;
-            }
-            const paperId = STATE.paper && STATE.paper.id ? STATE.paper.id : 0;
-            const cleanId = String(CURRENT_CANDIDATE_ID || '').trim().toUpperCase();
-            if (paperId > 0 && cleanId) {
-                hist[`${cleanId}_${paperId}`] = {
-                    candidateId: cleanId,
-                    paperId,
-                    score,
-                    maxScore: totalMaxScore || 100,
-                    timestamp: new Date().toISOString()
-                };
-                localStorage.setItem(HISTORY_KEY, Security.encryptStorage(hist));
-            }
-        } catch(e) {}
-
         if (typeof renderMathInElement !== 'undefined') {
             renderMathInElement(tbody, {
                 delimiters: [
@@ -1936,27 +1899,40 @@
                 await PENDING_SUBMISSION_PROMISE;
             }
         } catch(e) {
-            console.warn("Could not log test submission:", e);
+            console.error("Could not save test submission to Firebase:", e);
+            alert("Warning: Unable to save submission to Firebase. Please check your connection.");
         } finally {
             PENDING_SUBMISSION_PROMISE = null;
         }
     }
 
-    function retakeTest() {
+    async function retakeTest() {
+        const pid = STATE.paper.id;
+        try {
+            if (typeof FirebaseService !== 'undefined' && typeof FirebaseService.getPaperById === 'function') {
+                const livePaper = await FirebaseService.getPaperById(pid);
+                if (livePaper) {
+                    const idx = FIREBASE_PAPERS.findIndex(p => String(p.id) === String(pid));
+                    if (idx >= 0) FIREBASE_PAPERS[idx] = livePaper;
+                    else FIREBASE_PAPERS.push(livePaper);
+                    STATE.paper = livePaper;
+                }
+            }
+        } catch(e) {}
+
         if (STATE.paper && STATE.paper.allowRetest === false) {
             alert("Retest is disabled for this exam by the administrator.");
             return;
         }
         IS_FINISHING_EXAM = false;
-        const pid = STATE.paper.id;
-        localStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(SESSION_KEY);
         document.getElementById('screen-result').classList.add('hidden');
         preparePaper(pid);
         confirmInstructions();
     }
 
     async function clearSessionAndHome() {
-        localStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(SESSION_KEY);
         if (PENDING_SUBMISSION_PROMISE) {
             try { await PENDING_SUBMISSION_PROMISE; } catch(e) {}
         }
@@ -1988,7 +1964,7 @@
             questionGlobalIndex: STATE.questionGlobalIndex,
             warnings: STATE.warnings
         };
-        localStorage.setItem(SESSION_KEY, Security.encryptStorage(cleanState));
+        sessionStorage.setItem(SESSION_KEY, Security.encryptStorage(cleanState));
     }
 
     function enableProctoring() {
