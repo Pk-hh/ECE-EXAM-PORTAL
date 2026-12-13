@@ -292,14 +292,16 @@
         const qeImageUrl = document.getElementById('qe-image-url');
         if (qeImageUrl) {
             qeImageUrl.addEventListener('input', () => {
-                const url = qeImageUrl.value.trim();
-                const wrap = document.getElementById('qe-image-preview-wrap');
-                const img = document.getElementById('qe-image-preview');
-                if (url && wrap && img) {
-                    img.src = url;
-                    wrap.classList.remove('hidden');
-                } else if (wrap) {
-                    wrap.classList.add('hidden');
+                updateAdminImagePreview(qeImageUrl.value.trim());
+            });
+            qeImageUrl.addEventListener('blur', () => {
+                const raw = qeImageUrl.value.trim();
+                if (raw && typeof ImageUtils !== 'undefined' && ImageUtils.isGoogleDriveUrl(raw)) {
+                    const normalized = ImageUtils.normalizeImageUrl(raw);
+                    if (normalized !== raw) {
+                        qeImageUrl.value = normalized;
+                        updateAdminImagePreview(normalized);
+                    }
                 }
             });
         }
@@ -864,7 +866,8 @@
             const truncContent = plainText.substring(0, 60);
             const qPos = typeof q.marksCorrect === 'number' ? q.marksCorrect : defaultPos;
             const qNeg = typeof q.marksNegative === 'number' ? q.marksNegative : defaultNeg;
-            const imgUrl = q.imageUrl || q.image;
+            const rawImgUrl = q.imageUrl || q.image;
+            const imgUrl = (typeof ImageUtils !== 'undefined' && rawImgUrl) ? ImageUtils.normalizeImageUrl(rawImgUrl) : rawImgUrl;
             const imageCell = imgUrl
                 ? `<a href="${escapeHtml(imgUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[10px] text-sky-400 hover:text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20" title="View Question Image"><i class="fas fa-image"></i> View</a>`
                 : `<span class="text-slate-600 text-xs">—</span>`;
@@ -939,16 +942,10 @@
             document.getElementById('qe-marks-correct').value = typeof q.marksCorrect === 'number' ? q.marksCorrect : defaultPos;
             document.getElementById('qe-marks-negative').value = typeof q.marksNegative === 'number' ? q.marksNegative : defaultNeg;
 
-            const imgUrl = q.imageUrl || q.image || '';
+            const rawImgUrl = q.imageUrl || q.image || '';
+            const imgUrl = (typeof ImageUtils !== 'undefined' && rawImgUrl) ? ImageUtils.normalizeImageUrl(rawImgUrl) : rawImgUrl;
             document.getElementById('qe-image-url').value = imgUrl;
-            const previewWrap = document.getElementById('qe-image-preview-wrap');
-            const previewImg = document.getElementById('qe-image-preview');
-            if (imgUrl && previewWrap && previewImg) {
-                previewImg.src = imgUrl;
-                previewWrap.classList.remove('hidden');
-            } else if (previewWrap) {
-                previewWrap.classList.add('hidden');
-            }
+            updateAdminImagePreview(imgUrl);
 
             for (let i = 0; i < 4; i++) {
                 const el = document.getElementById(`qe-opt-${i}`);
@@ -967,8 +964,7 @@
             document.getElementById('qe-marks-correct').value = defaultPos;
             document.getElementById('qe-marks-negative').value = defaultNeg;
             document.getElementById('qe-image-url').value = '';
-            const previewWrap = document.getElementById('qe-image-preview-wrap');
-            if (previewWrap) previewWrap.classList.add('hidden');
+            updateAdminImagePreview('');
 
             for (let i = 0; i < 4; i++) {
                 const el = document.getElementById(`qe-opt-${i}`);
@@ -983,12 +979,85 @@
         modal.classList.remove('hidden');
     }
 
+    function updateAdminImagePreview(rawUrl) {
+        const wrap = document.getElementById('qe-image-preview-wrap');
+        const img = document.getElementById('qe-image-preview');
+        const statusEl = document.getElementById('qe-image-status');
+        const url = String(rawUrl || '').trim();
+
+        if (!wrap || !img) return;
+        if (!url) {
+            wrap.classList.add('hidden');
+            if (statusEl) {
+                statusEl.classList.add('hidden');
+                statusEl.textContent = '';
+            }
+            if (typeof ImageUtils !== 'undefined') ImageUtils.cancelImageLoad(img);
+            else img.removeAttribute('src');
+            return;
+        }
+
+        wrap.classList.remove('hidden');
+        img.classList.remove('hidden');
+        if (statusEl) {
+            statusEl.className = 'text-[11px] rounded-lg px-2.5 py-1.5 bg-slate-800/80 text-slate-300 border border-slate-700';
+            statusEl.textContent = 'Loading image preview...';
+            statusEl.classList.remove('hidden');
+        }
+
+        const onSuccess = (_, isDrive) => {
+            img.classList.remove('hidden');
+            if (!statusEl) return;
+            if (isDrive) {
+                statusEl.className = 'text-[11px] rounded-lg px-2.5 py-1.5 bg-emerald-950/60 text-emerald-300 border border-emerald-800/70';
+                statusEl.innerHTML = '<i class="fas fa-check-circle mr-1"></i>Google Drive image loaded (converted to direct URL).';
+            } else {
+                statusEl.classList.add('hidden');
+                statusEl.textContent = '';
+            }
+        };
+
+        const onFail = (_, isDrive) => {
+            img.classList.add('hidden');
+            if (!statusEl) return;
+            statusEl.className = 'text-[11px] rounded-lg px-2.5 py-1.5 bg-red-950/60 text-red-300 border border-red-800/70';
+            statusEl.innerHTML = isDrive
+                ? '<i class="fas fa-exclamation-triangle mr-1"></i>Could not load image from Google Drive. In Drive, click <strong>Share → General access → "Anyone with the link"</strong> (Viewer).'
+                : '<i class="fas fa-exclamation-triangle mr-1"></i>Could not load image from this URL. Verify the link is public and points directly to an image.';
+        };
+
+        if (typeof ImageUtils !== 'undefined') {
+            ImageUtils.loadImageWithFallback(img, url, { onSuccess, onAllFailed: onFail });
+        } else {
+            img.referrerPolicy = 'no-referrer';
+            img.onload = () => onSuccess(url, false);
+            img.onerror = () => onFail(url, false);
+            img.src = url;
+        }
+    }
+
     function updateQePreview() {
         const box = document.getElementById('qe-preview-box');
-        const content = document.getElementById('qe-content')?.value || '';
+        const rawContent = document.getElementById('qe-content')?.value || '';
+        const content = (typeof ImageUtils !== 'undefined') ? ImageUtils.normalizeHtmlImageUrls(rawContent) : rawContent;
         if (!box) return;
 
         box.innerHTML = content || '<span class="text-slate-500 italic">No content typed yet...</span>';
+        box.querySelectorAll('img').forEach(img => {
+            const rawSrc = img.getAttribute('src') || img.src;
+            if (typeof ImageUtils !== 'undefined' && rawSrc) {
+                ImageUtils.loadImageWithFallback(img, rawSrc, {
+                    onAllFailed: () => {
+                        if (img.nextElementSibling && img.nextElementSibling.classList.contains('inline-img-error')) return;
+                        const err = document.createElement('div');
+                        err.className = 'inline-img-error text-xs text-red-300 bg-red-950/60 border border-red-800/60 rounded p-2 mt-2';
+                        err.textContent = 'Image Error — check URL or Drive sharing permissions';
+                        img.insertAdjacentElement('afterend', err);
+                        img.style.display = 'none';
+                    }
+                });
+            }
+        });
         if (typeof renderMathInElement !== 'undefined') {
             renderMathInElement(box, {
                 delimiters: [
@@ -1011,11 +1080,13 @@
         const type = document.getElementById('qe-type').value;
         const section = document.getElementById('qe-section').value;
         const timeSec = parseInt(document.getElementById('qe-time-sec').value, 10) || 120;
-        const content = document.getElementById('qe-content').value.trim();
+        const rawContent = document.getElementById('qe-content').value.trim();
+        const content = (typeof ImageUtils !== 'undefined') ? ImageUtils.normalizeHtmlImageUrls(rawContent) : rawContent;
         const answer = document.getElementById('qe-answer').value.trim();
         const marksCorrect = parseNumOrDefault(document.getElementById('qe-marks-correct').value, 4);
         const marksNegative = parseNumOrDefault(document.getElementById('qe-marks-negative').value, -1);
-        const imageUrl = document.getElementById('qe-image-url').value.trim();
+        const rawImageUrl = document.getElementById('qe-image-url').value.trim();
+        const imageUrl = (typeof ImageUtils !== 'undefined') ? ImageUtils.normalizeImageUrl(rawImageUrl) : rawImageUrl;
 
         if (!content) { alert("Question content cannot be empty."); return; }
         if (!answer) { alert("Please provide a correct answer."); return; }
@@ -1023,7 +1094,8 @@
         let options = [];
         if (isChoiceQuestionType(type)) {
             for (let i = 0; i < 4; i++) {
-                const optVal = document.getElementById(`qe-opt-${i}`)?.value.trim();
+                const rawOptVal = document.getElementById(`qe-opt-${i}`)?.value.trim();
+                const optVal = (typeof ImageUtils !== 'undefined' && rawOptVal) ? ImageUtils.normalizeHtmlImageUrls(rawOptVal) : rawOptVal;
                 if (optVal) options.push(optVal);
             }
             if (options.length < 2) { alert(`${type} questions require at least 2 options.`); return; }
@@ -1386,14 +1458,17 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
                 if (rawType.includes('NUM') || rawType === 'NAT') type = 'NUMERICAL';
                 else if (rawType.includes('MSQ') || rawType.includes('MULTI')) type = 'MSQ';
                 const section = cols[2] || (type === 'NUMERICAL' ? 'Section B' : 'Section A');
-                const content = cols[3] || '';
+                const rawContent = cols[3] || '';
+                const content = (typeof ImageUtils !== 'undefined') ? ImageUtils.normalizeHtmlImageUrls(rawContent) : rawContent;
 
                 let options = [];
                 let answer = '';
                 let timeSec = 120;
 
                 if (isChoiceQuestionType(type)) {
-                    options = [cols[4], cols[5], cols[6], cols[7]].filter(o => o !== undefined && o !== '');
+                    options = [cols[4], cols[5], cols[6], cols[7]]
+                        .filter(o => o !== undefined && o !== '')
+                        .map(o => (typeof ImageUtils !== 'undefined' ? ImageUtils.normalizeHtmlImageUrls(o) : o));
                     if (options.length === 0) options = ['A', 'B', 'C', 'D'];
                     answer = cols[8] || options[0];
                     timeSec = parseInt(cols[9], 10) || 120;
@@ -1402,7 +1477,8 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
                     timeSec = parseInt(cols[9], 10) || 150;
                 }
 
-                const imageUrl = cols[10] || '';
+                const rawImgUrl = String(cols[10] || '').replace(/^["']|["']$/g, '').trim();
+                const imageUrl = (typeof ImageUtils !== 'undefined' && rawImgUrl) ? ImageUtils.normalizeImageUrl(rawImgUrl) : rawImgUrl;
                 const marksCorrect = parseNumOrDefault(cols[11], 4);
                 const marksNegative = parseNumOrDefault(cols[12], -1);
 

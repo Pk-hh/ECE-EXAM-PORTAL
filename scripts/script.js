@@ -1536,18 +1536,50 @@
         }
 
         const contentDiv = document.getElementById('question-text');
-        contentDiv.innerHTML = q.content;
+        const normalizeHtmlImages = (html) => (typeof ImageUtils !== 'undefined' ? ImageUtils.normalizeHtmlImageUrls(html) : html);
+        contentDiv.innerHTML = normalizeHtmlImages(q.content);
         contentDiv.style.fontSize = `${STATE.fontSize}rem`;
 
-        // Question Image Display
+        // Question Image Display (with Google Drive URL conversion & fallback)
         const qImageWrap = document.getElementById('q-image-wrap');
         const qImage = document.getElementById('q-image');
-        const imgUrl = q.imageUrl || q.image;
-        if (imgUrl && qImageWrap && qImage) {
-            qImage.src = imgUrl;
+        const qImageHint = document.getElementById('q-image-hint');
+        const qImageError = document.getElementById('q-image-error');
+        const rawImgUrl = (q.imageUrl || q.image || '').trim();
+        if (rawImgUrl && qImageWrap && qImage) {
+            if (qImageError) {
+                qImageError.classList.add('hidden');
+                qImageError.textContent = '';
+            }
+            if (qImageHint) qImageHint.classList.remove('hidden');
+            qImage.classList.remove('hidden');
             qImageWrap.classList.remove('hidden');
+
+            const onImageFail = (_, isDrive) => {
+                qImage.classList.add('hidden');
+                if (qImageHint) qImageHint.classList.add('hidden');
+                if (qImageError) {
+                    qImageError.innerHTML = isDrive
+                        ? '<i class="fas fa-exclamation-triangle mr-1"></i>Image could not be loaded from Google Drive. Ask the exam admin to set Drive sharing to <strong>"Anyone with the link"</strong>.'
+                        : '<i class="fas fa-exclamation-triangle mr-1"></i>Question image could not be loaded.';
+                    qImageError.classList.remove('hidden');
+                }
+            };
+
+            if (typeof ImageUtils !== 'undefined') {
+                ImageUtils.loadImageWithFallback(qImage, rawImgUrl, { onAllFailed: onImageFail });
+            } else {
+                qImage.referrerPolicy = 'no-referrer';
+                qImage.onerror = () => onImageFail(rawImgUrl, false);
+                qImage.src = rawImgUrl;
+            }
         } else if (qImageWrap) {
             qImageWrap.classList.add('hidden');
+            if (qImageError) qImageError.classList.add('hidden');
+            if (qImage) {
+                if (typeof ImageUtils !== 'undefined') ImageUtils.cancelImageLoad(qImage);
+                else qImage.removeAttribute('src');
+            }
         }
 
         const optsDiv = document.getElementById('options-area');
@@ -1562,7 +1594,7 @@
                 optEl.className = `option-card ${isSel ? 'selected' : ''}`;
                 optEl.innerHTML = `
                     <div class="option-letter">${letters[i] || (i + 1)}</div>
-                    <div class="text-gray-800 font-medium text-sm md:text-base leading-relaxed flex-1">${opt}</div>
+                    <div class="text-gray-800 font-medium text-sm md:text-base leading-relaxed flex-1">${normalizeHtmlImages(opt)}</div>
                 `;
                 optEl.onclick = () => selectOption(i);
                 optsDiv.appendChild(optEl);
@@ -1582,7 +1614,7 @@
                 optEl.innerHTML = `
                     <div class="option-checkbox">${isSel ? '<i class="fas fa-check text-[11px]"></i>' : ''}</div>
                     <div class="option-letter">${letters[i] || (i + 1)}</div>
-                    <div class="text-gray-800 font-medium text-sm md:text-base leading-relaxed flex-1">${opt}</div>
+                    <div class="text-gray-800 font-medium text-sm md:text-base leading-relaxed flex-1">${normalizeHtmlImages(opt)}</div>
                 `;
                 optEl.onclick = () => toggleMsqOption(i);
                 optsDiv.appendChild(optEl);
@@ -2092,8 +2124,18 @@
 
     function showQuestionPaper() {
         const content = document.getElementById('qp-content');
-        content.innerHTML = STATE.flatQuestions.map((q, idx) => `
-            <div class="mb-4 border-b pb-2"><div class="font-bold text-gray-700 mb-1">Q${idx + 1}. [${escapeHtml(q.sectionName || q.section || '')}] ${q.type}</div><div class="mb-1">${q.content}</div></div>`).join('');
+        const normalizeHtmlImages = (html) => (typeof ImageUtils !== 'undefined' ? ImageUtils.normalizeHtmlImageUrls(html) : html);
+        const normalizeImgUrl = (u) => (typeof ImageUtils !== 'undefined' ? ImageUtils.normalizeImageUrl(u) : u);
+
+        content.innerHTML = STATE.flatQuestions.map((q, idx) => {
+            const rawImg = (q.imageUrl || q.image || '').trim();
+            const imgHtml = rawImg
+                ? `<div class="my-2"><img src="${escapeHtml(normalizeImgUrl(rawImg))}" data-raw-src="${escapeHtml(rawImg)}" alt="Question ${idx + 1} Image" referrerpolicy="no-referrer" class="qp-image max-h-48 rounded-lg border border-gray-200 object-contain bg-gray-50"></div>`
+                : '';
+            return `<div class="mb-4 border-b pb-2"><div class="font-bold text-gray-700 mb-1">Q${idx + 1}. [${escapeHtml(q.sectionName || q.section || '')}] ${q.type}</div><div class="mb-1">${normalizeHtmlImages(q.content)}</div>${imgHtml}</div>`;
+        }).join('');
+
+        setupImageLightbox('#qp-content img');
 
         if (typeof renderMathInElement !== 'undefined') {
             renderMathInElement(content, {
@@ -2141,18 +2183,37 @@
     }
 
     function closeLightbox() { document.getElementById('lightbox-modal').classList.add('hidden'); }
-    function setupImageLightbox() {
-        document.querySelectorAll('#question-text img, #options-area img').forEach(img => {
+    function setupImageLightbox(selector = '#question-text img, #options-area img') {
+        document.querySelectorAll(selector).forEach(img => {
+            img.referrerPolicy = 'no-referrer';
             img.onclick = (e) => {
                 e.stopPropagation();
-                document.getElementById('lightbox-img').src = img.src;
+                const lightboxImg = document.getElementById('lightbox-img');
+                lightboxImg.referrerPolicy = 'no-referrer';
+                lightboxImg.src = img.src;
                 document.getElementById('lightbox-modal').classList.remove('hidden');
             };
-            img.onerror = function() {
-                this.onerror = null;
-                this.parentElement.innerHTML += '<div class="text-xs text-red-500 italic text-center p-2 border border-red-200 bg-red-50 rounded mt-2">Image Error</div>';
-                this.style.display = 'none';
+
+            const rawSrc = img.getAttribute('data-raw-src') || img.getAttribute('src') || img.src;
+            const handleFail = (_, isDrive) => {
+                if (img.nextElementSibling && img.nextElementSibling.classList.contains('inline-img-error')) return;
+                const errBox = document.createElement('div');
+                errBox.className = 'inline-img-error text-xs text-red-600 italic text-center p-2 border border-red-200 bg-red-50 rounded mt-2';
+                errBox.textContent = isDrive
+                    ? 'Image Error (check Google Drive "Anyone with the link" sharing)'
+                    : 'Image Error';
+                img.insertAdjacentElement('afterend', errBox);
+                img.style.display = 'none';
             };
+
+            if (typeof ImageUtils !== 'undefined' && rawSrc) {
+                ImageUtils.loadImageWithFallback(img, rawSrc, { onAllFailed: handleFail });
+            } else {
+                img.onerror = function() {
+                    this.onerror = null;
+                    handleFail(rawSrc, false);
+                };
+            }
         });
     }
 

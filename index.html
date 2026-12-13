@@ -423,10 +423,11 @@
                          oncopy="return false;" oncut="return false;"></div>
                     <!-- Question image (shown only if imageUrl is set) -->
                     <div id="q-image-wrap" class="hidden mb-5">
-                        <img id="q-image" src="" alt="Question Image"
+                        <img id="q-image" alt="Question Image" referrerpolicy="no-referrer"
                              class="max-w-full max-h-72 rounded-xl border border-gray-200 shadow-sm cursor-zoom-in object-contain bg-gray-50"
                              onclick="document.getElementById('lightbox-img').src=this.src; document.getElementById('lightbox-modal').classList.remove('hidden');">
-                        <div class="text-[10px] text-gray-400 mt-1 text-center"><i class="fas fa-search-plus mr-1"></i>Tap image to enlarge</div>
+                        <div id="q-image-hint" class="text-[10px] text-gray-400 mt-1 text-center"><i class="fas fa-search-plus mr-1"></i>Tap image to enlarge</div>
+                        <div id="q-image-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 text-center"></div>
                     </div>
                     <div id="options-area" class="space-y-2.5 max-w-3xl select-none pb-2"></div>
                 </div>
@@ -746,7 +747,7 @@
 
     <!-- Lightbox -->
     <div id="lightbox-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center">
-        <img id="lightbox-img" src="" alt="Question Image" class="rounded-xl shadow-2xl max-w-[95vw] max-h-[85vh] object-contain">
+        <img id="lightbox-img" alt="Question Image" referrerpolicy="no-referrer" class="rounded-xl shadow-2xl max-w-[95vw] max-h-[85vh] object-contain">
         <button id="btn-close-lightbox" class="absolute top-4 right-4 w-10 h-10 flex items-center justify-center text-white text-2xl bg-black/50 rounded-full hover:bg-black/70 transition">
             &times;
         </button>
@@ -756,6 +757,7 @@
 
 <!-- Scripts loaded at bottom of body for correct DOM timing -->
 <script src="scripts/firebase-config.js" defer></script>
+<script src="scripts/image-utils.js" defer></script>
 <script src="scripts/script.js" defer></script>
 </body>
 </html>
