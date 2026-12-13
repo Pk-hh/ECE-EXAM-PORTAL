@@ -289,6 +289,10 @@
                 <i class="fas fa-random text-amber-500 mt-0.5 shrink-0"></i>
                 <span><strong>Note:</strong> Questions are randomized within each subject section for exam security.</span>
             </div>
+            <div id="inst-submit-lock-note" class="hidden mt-3 bg-indigo-50 border border-indigo-200 rounded-xl p-3 flex items-start gap-2 text-xs text-indigo-800">
+                <i class="fas fa-lock text-indigo-500 mt-0.5 shrink-0"></i>
+                <span><strong>Early Submit Disabled:</strong> Final submission will remain locked for the first <span id="inst-submit-lock-mins" class="font-bold">0</span> minute(s) of the exam.</span>
+            </div>
         </div>
 
         <div class="p-4 border-t bg-gray-50 flex items-center justify-between gap-3 shrink-0">
@@ -506,6 +510,7 @@
                     <button id="btn-submit-main" class="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-black rounded-xl shadow-lg shadow-emerald-500/25 transition-all text-sm tracking-wide">
                         <i class="fas fa-paper-plane mr-2"></i>SUBMIT EXAM
                     </button>
+                    <div id="submit-lock-notice" class="hidden mt-1.5 text-[11px] text-amber-700 font-semibold text-center"></div>
                 </div>
             </aside>
         </div>
@@ -756,8 +761,8 @@
 </div>
 
 <!-- Scripts loaded at bottom of body for correct DOM timing -->
-<script src="scripts/firebase-config.js?v=20261214" defer></script>
-<script src="scripts/image-utils.js?v=20261214" defer></script>
-<script src="scripts/script.js?v=20261214" defer></script>
+<script src="scripts/firebase-config.js?v=20261214b" defer></script>
+<script src="scripts/image-utils.js?v=20261214b" defer></script>
+<script src="scripts/script.js?v=20261214b" defer></script>
 </body>
 </html>

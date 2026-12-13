@@ -319,10 +319,17 @@
         bindClick('btn-admin-add-paper', () => openPaperEditor(null));
         bindClick('btn-admin-toggle-retest', toggleSelectedPaperRetest);
         bindClick('btn-admin-toggle-result', toggleSelectedPaperResult);
+        bindClick('btn-admin-toggle-submit-lock', promptSelectedPaperSubmitLock);
         bindClick('btn-retest-enable-all', () => setRetestForAllPapers(true));
         bindClick('btn-retest-disable-all', () => setRetestForAllPapers(false));
         bindClick('btn-result-show-all', () => setResultVisibilityForAllPapers(true));
         bindClick('btn-result-hide-all', () => setResultVisibilityForAllPapers(false));
+        bindClick('btn-submit-lock-apply-all', () => {
+            const raw = document.getElementById('settings-submit-lock-all-mins')?.value;
+            const mins = Math.max(0, Math.min(360, parseInt(raw, 10) || 0));
+            setSubmitLockForAllPapers(mins);
+        });
+        bindClick('btn-submit-lock-clear-all', () => setSubmitLockForAllPapers(0));
         bindClick('btn-admin-edit-paper', () => {
             if (!ADMIN_STATE.selectedPaperId) {
                 alert("Please select or create a paper first.");
@@ -652,6 +659,7 @@
         }
         updatePaperRetestTag();
         updatePaperResultTag();
+        updatePaperSubmitLockTag();
     }
 
     function updatePaperRetestTag() {
@@ -692,6 +700,52 @@
             btn.querySelector('i').className = 'fas fa-eye-slash';
             label.innerText = 'RESULT: HIDDEN';
         }
+    }
+
+    function getPaperSubmitLockMinutes(paper) {
+        return Math.max(0, Math.min(360, parseInt(paper?.submitLockMinutes, 10) || 0));
+    }
+
+    function updatePaperSubmitLockTag() {
+        const btn = document.getElementById('btn-admin-toggle-submit-lock');
+        const label = document.getElementById('admin-paper-submit-lock-label');
+        if (!btn || !label) return;
+        if (!ADMIN_STATE.activePaperData) {
+            btn.classList.add('hidden');
+            return;
+        }
+        btn.classList.remove('hidden');
+        const mins = getPaperSubmitLockMinutes(ADMIN_STATE.activePaperData);
+        if (mins > 0) {
+            btn.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full border transition inline-flex items-center gap-1.5 bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25';
+            btn.querySelector('i').className = 'fas fa-lock';
+            label.innerText = `SUBMIT LOCK: ${mins}m`;
+        } else {
+            btn.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full border transition inline-flex items-center gap-1.5 bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
+            btn.querySelector('i').className = 'fas fa-lock-open';
+            label.innerText = 'SUBMIT LOCK: OFF';
+        }
+    }
+
+    async function promptSelectedPaperSubmitLock() {
+        const paper = ADMIN_STATE.activePaperData || getPaperById(ADMIN_STATE.selectedPaperId);
+        if (!paper) {
+            alert("Please select or create a paper first.");
+            return;
+        }
+        const current = getPaperSubmitLockMinutes(paper);
+        const input = prompt("Disable final submit for how many minutes from exam start? (Enter 0 to allow anytime)", String(current));
+        if (input === null) return;
+        const parsed = parseInt(input.trim(), 10);
+        if (isNaN(parsed) || parsed < 0 || parsed > 360) {
+            alert("Please enter a valid number of minutes between 0 and 360.");
+            return;
+        }
+        paper.submitLockMinutes = parsed;
+        await FirebaseService.savePaper(paper);
+        ADMIN_STATE.activePaperData = paper;
+        updatePaperSubmitLockTag();
+        if (ADMIN_STATE.currentTab === 'settings') renderAdminSettingsSubmitLockList();
     }
 
     async function toggleSelectedPaperBoolean(prop) {
@@ -744,6 +798,31 @@
 
     function setResultVisibilityForAllPapers(showImmediate) {
         return setAllPapersBoolean('showResult', showImmediate, (n) => `Student results set to ${showImmediate ? 'SHOW IMMEDIATELY' : 'HIDDEN'} for all ${n} paper(s).`);
+    }
+
+    async function setSubmitLockForAllPapers(mins) {
+        const cleanMins = Math.max(0, Math.min(360, parseInt(mins, 10) || 0));
+        try { await syncPapersFromFirebase(); } catch(e) {}
+        const order = getPaperOrder();
+        if (order.length === 0) {
+            alert("No papers available.");
+            return;
+        }
+        for (const pid of order) {
+            const p = getPaperById(pid);
+            if (p) {
+                p.submitLockMinutes = cleanMins;
+                await FirebaseService.savePaper(p);
+                if (ADMIN_STATE.activePaperData && String(ADMIN_STATE.activePaperData.id) === String(pid)) {
+                    ADMIN_STATE.activePaperData = p;
+                }
+            }
+        }
+        updatePaperSubmitLockTag();
+        renderAdminSettingsSubmitLockList();
+        alert(cleanMins > 0
+            ? `Final submit disabled for first ${cleanMins} minute(s) on all ${order.length} paper(s).`
+            : `Final submit lock removed (allowed anytime) for all ${order.length} paper(s).`);
     }
 
     function populateAdminSubjectFilter() {
@@ -1229,6 +1308,8 @@
             if (retestSel) retestSel.value = paper.allowRetest !== false ? 'true' : 'false';
             const showResultSel = document.getElementById('pe-show-result');
             if (showResultSel) showResultSel.value = paper.showResult !== false ? 'true' : 'false';
+            const submitLockEl = document.getElementById('pe-submit-lock-minutes');
+            if (submitLockEl) submitLockEl.value = getPaperSubmitLockMinutes(paper);
         } else {
             const existingOrder = getPaperOrder();
             const nextId = existingOrder.length > 0 ? Math.max(...existingOrder) + 1 : 1;
@@ -1249,6 +1330,8 @@
             if (retestSel) retestSel.value = 'true';
             const showResultSel = document.getElementById('pe-show-result');
             if (showResultSel) showResultSel.value = 'true';
+            const submitLockEl = document.getElementById('pe-submit-lock-minutes');
+            if (submitLockEl) submitLockEl.value = 0;
         }
         modal.classList.remove('hidden');
     }
@@ -1286,6 +1369,8 @@
         paper.allowRetest = retestEl ? (retestEl.value !== 'false') : (paper.allowRetest !== false);
         const showResultEl = document.getElementById('pe-show-result');
         paper.showResult = showResultEl ? (showResultEl.value !== 'false') : (paper.showResult !== false);
+        const submitLockEl = document.getElementById('pe-submit-lock-minutes');
+        paper.submitLockMinutes = submitLockEl ? Math.max(0, Math.min(360, parseInt(submitLockEl.value, 10) || 0)) : getPaperSubmitLockMinutes(paper);
 
         const applyAllEl = document.getElementById('pe-apply-marks-all');
         if (applyAllEl && applyAllEl.checked && Array.isArray(paper.sections)) {
@@ -1581,6 +1666,7 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
             allowedCandidates: existingPaper?.allowedCandidates || [],
             allowRetest: existingPaper ? (existingPaper.allowRetest !== false) : true,
             showResult: existingPaper ? (existingPaper.showResult !== false) : true,
+            submitLockMinutes: existingPaper ? getPaperSubmitLockMinutes(existingPaper) : 0,
             sections: sections
         };
 
@@ -2246,6 +2332,74 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
         });
     }
 
+    function renderAdminSettingsSubmitLockList() {
+        const container = document.getElementById('admin-settings-submit-lock-list');
+        if (!container) return;
+        const order = getPaperOrder();
+        if (order.length === 0) {
+            container.innerHTML = '<div class="text-slate-500 italic py-2">No exam papers created yet.</div>';
+            return;
+        }
+        container.innerHTML = order.map(pid => {
+            const p = getPaperById(pid);
+            if (!p) return '';
+            const mins = getPaperSubmitLockMinutes(p);
+            const isLocked = mins > 0;
+            return `
+            <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 flex-wrap">
+                <div class="min-w-0">
+                    <span class="font-mono text-[11px] text-slate-400 mr-2">Paper ${pid}</span>
+                    <span class="font-bold text-slate-200 truncate">${escapeHtml(p.title || ('Brisance Exam ' + pid))}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${isLocked ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-slate-800 text-slate-400 border-slate-700'}">
+                        <i class="fas ${isLocked ? 'fa-lock' : 'fa-lock-open'} mr-1"></i>${isLocked ? `Locked ${mins} min` : 'Anytime'}
+                    </span>
+                    <button type="button" class="btn-settings-submit-lock-set px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" data-pid="${pid}">
+                        Set Time
+                    </button>
+                    ${isLocked ? `<button type="button" class="btn-settings-submit-lock-clear px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 transition" data-pid="${pid}">Unlock</button>` : ''}
+                </div>
+            </div>`;
+        }).join('');
+
+        const saveMinutes = async (pid, mins) => {
+            const p = getPaperById(pid);
+            if (!p) return;
+            p.submitLockMinutes = mins;
+            await FirebaseService.savePaper(p);
+            if (ADMIN_STATE.activePaperData && String(ADMIN_STATE.activePaperData.id) === String(pid)) {
+                ADMIN_STATE.activePaperData = p;
+                updatePaperSubmitLockTag();
+            }
+            renderAdminSettingsSubmitLockList();
+        };
+
+        container.querySelectorAll('.btn-settings-submit-lock-set').forEach(btn => {
+            btn.onclick = async () => {
+                const pid = parseInt(btn.getAttribute('data-pid'), 10);
+                const p = getPaperById(pid);
+                if (!p) return;
+                const current = getPaperSubmitLockMinutes(p);
+                const input = prompt(`Disable final submit on Paper ${pid} for how many minutes? (0 = anytime)`, String(current));
+                if (input === null) return;
+                const parsed = parseInt(input.trim(), 10);
+                if (isNaN(parsed) || parsed < 0 || parsed > 360) {
+                    alert("Please enter a valid number between 0 and 360.");
+                    return;
+                }
+                await saveMinutes(pid, parsed);
+            };
+        });
+
+        container.querySelectorAll('.btn-settings-submit-lock-clear').forEach(btn => {
+            btn.onclick = async () => {
+                const pid = parseInt(btn.getAttribute('data-pid'), 10);
+                await saveMinutes(pid, 0);
+            };
+        });
+    }
+
     async function renderAdminSettings() {
         const cfg = FirebaseService.getConfig();
         document.getElementById('fb-cfg-project').value = cfg.projectId || '';
@@ -2258,6 +2412,7 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
         try { await syncPapersFromFirebase(); } catch(e) { console.warn(e); }
         renderAdminSettingsRetestList();
         renderAdminSettingsResultList();
+        renderAdminSettingsSubmitLockList();
     }
 
     async function saveFirebaseConfigForm(e) {
@@ -2277,6 +2432,7 @@ Signals & Systems,MCQ,Section A,"The Laplace transform of unit impulse function 
             try { await syncPapersFromFirebase(); } catch(err) {}
             renderAdminSettingsRetestList();
             renderAdminSettingsResultList();
+            renderAdminSettingsSubmitLockList();
         }
         alert(res.message);
     }

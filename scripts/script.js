@@ -684,15 +684,12 @@
         safeBind('btn-clear', 'click', clearResponse);
         safeBind('btn-review', 'click', markForReview);
 
-        safeBind('btn-submit-main', 'click', () => {
-            const modal = document.getElementById('modal-submit');
-            if (modal) modal.classList.remove('hidden');
-        });
+        safeBind('btn-submit-main', 'click', requestManualSubmit);
         safeBind('btn-cancel-submit', 'click', () => {
             const modal = document.getElementById('modal-submit');
             if (modal) modal.classList.add('hidden');
         });
-        safeBind('btn-confirm-submit', 'click', finishExam);
+        safeBind('btn-confirm-submit', 'click', () => finishExam({ auto: false }));
 
         safeBind('btn-retake', 'click', retakeTest);
         safeBind('btn-home', 'click', clearSessionAndHome);
@@ -1346,6 +1343,12 @@
         const instNegativeSub = document.getElementById('inst-marks-negative-sub');
         if (instNegativeSub) instNegativeSub.innerText = summary.negSub;
 
+        const lockMins = Math.max(0, parseInt(STATE.tempPaper.submitLockMinutes, 10) || 0);
+        const lockNote = document.getElementById('inst-submit-lock-note');
+        const lockMinsEl = document.getElementById('inst-submit-lock-mins');
+        if (lockNote) lockNote.classList.toggle('hidden', lockMins <= 0);
+        if (lockMinsEl) lockMinsEl.innerText = lockMins;
+
         document.getElementById('screen-setup').classList.add('hidden');
         document.getElementById('screen-instructions').classList.remove('hidden');
     }
@@ -1378,7 +1381,10 @@
             try {
                 if (typeof FirebaseService !== 'undefined' && typeof FirebaseService.getPaperById === 'function') {
                     const fbPaper = await FirebaseService.getPaperById(saved.paper.id);
-                    if (fbPaper) latestPaper = fbPaper;
+                    if (fbPaper) {
+                        latestPaper = fbPaper;
+                        saved.paper.submitLockMinutes = fbPaper.submitLockMinutes;
+                    }
                 }
             } catch(e) {}
             if (latestPaper.allowRetest === false) {
@@ -1415,6 +1421,7 @@
         checkOrientation();
         renderSubjectTabs();
         startTimer();
+        updateSubmitLockUI();
         loadQuestion(saved.questionGlobalIndex || 0);
     }
 
@@ -1453,6 +1460,7 @@
         checkOrientation();
         renderSubjectTabs();
         startTimer();
+        updateSubmitLockUI();
         loadQuestion(0);
         saveSession();
     }
@@ -1649,7 +1657,10 @@
         }
 
         document.getElementById('btn-prev').disabled = index === 0;
-        document.getElementById('btn-next').innerText = index === STATE.flatQuestions.length - 1 ? 'Save & Submit' : 'Save & Next';
+        const isLastQ = index === STATE.flatQuestions.length - 1;
+        document.getElementById('btn-next').innerText = isLastQ
+            ? (getSubmitLockRemainingSec() > 0 ? 'Save Answer' : 'Save & Submit')
+            : 'Save & Next';
         saveSession();
     }
 
@@ -1680,8 +1691,13 @@
         if (hasAnswerValue(ans.value)) ans.status = (ans.status.includes('marked')) ? 'marked-answered' : 'answered';
         else if (!ans.status.includes('marked')) ans.status = 'not-answered';
 
-        if (STATE.questionGlobalIndex < STATE.flatQuestions.length - 1) loadQuestion(STATE.questionGlobalIndex + 1);
-        else document.getElementById('modal-submit').classList.remove('hidden');
+        if (STATE.questionGlobalIndex < STATE.flatQuestions.length - 1) {
+            loadQuestion(STATE.questionGlobalIndex + 1);
+        } else if (getSubmitLockRemainingSec() > 0) {
+            loadQuestion(STATE.questionGlobalIndex);
+        } else {
+            document.getElementById('modal-submit').classList.remove('hidden');
+        }
     }
 
     function prevQuestion() { loadQuestion(STATE.questionGlobalIndex - 1); }
@@ -1765,8 +1781,79 @@
         if (idx !== -1) loadQuestion(idx);
     }
 
-    async function finishExam() {
+    function getSubmitLockMinutes() {
+        return Math.max(0, parseInt(STATE.paper?.submitLockMinutes, 10) || 0);
+    }
+
+    function getSubmitLockRemainingSec() {
+        const lockMins = getSubmitLockMinutes();
+        if (!lockMins || !STATE.paper) return 0;
+        if (STATE.timeRemaining <= 0) return 0;
+        const totalSec = (STATE.paper.durationMinutes || 90) * 60;
+        const elapsedSec = Math.max(0, totalSec - STATE.timeRemaining);
+        return Math.max(0, lockMins * 60 - elapsedSec);
+    }
+
+    function formatLockCountdown(totalSec) {
+        const s = Math.max(0, Math.ceil(totalSec));
+        const hrs = Math.floor(s / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        const secs = s % 60;
+        if (hrs > 0) {
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateSubmitLockUI() {
+        const btn = document.getElementById('btn-submit-main');
+        const notice = document.getElementById('submit-lock-notice');
+        const remaining = getSubmitLockRemainingSec();
+        const lockMins = getSubmitLockMinutes();
+
+        if (btn) {
+            if (remaining > 0) {
+                btn.disabled = true;
+                btn.className = 'w-full py-2.5 bg-slate-200 text-slate-500 font-black rounded-xl border border-slate-300 cursor-not-allowed transition-all text-sm tracking-wide';
+                btn.innerHTML = `<i class="fas fa-lock mr-2"></i>SUBMIT LOCKED (${formatLockCountdown(remaining)})`;
+            } else {
+                btn.disabled = false;
+                btn.className = 'w-full py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-black rounded-xl shadow-lg shadow-emerald-500/25 transition-all text-sm tracking-wide';
+                btn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>SUBMIT EXAM';
+            }
+        }
+        if (notice) {
+            if (remaining > 0) {
+                notice.textContent = `Final submit disabled for first ${lockMins} min (${formatLockCountdown(remaining)} left)`;
+                notice.classList.remove('hidden');
+            } else {
+                notice.classList.add('hidden');
+                notice.textContent = '';
+            }
+        }
+        const btnNext = document.getElementById('btn-next');
+        if (btnNext && STATE.flatQuestions.length > 0 && STATE.questionGlobalIndex === STATE.flatQuestions.length - 1) {
+            btnNext.innerText = remaining > 0 ? 'Save Answer' : 'Save & Submit';
+        }
+    }
+
+    function requestManualSubmit() {
+        if (getSubmitLockRemainingSec() > 0) {
+            updateSubmitLockUI();
+            return;
+        }
+        const modal = document.getElementById('modal-submit');
+        if (modal) modal.classList.remove('hidden');
+    }
+
+    async function finishExam(options = {}) {
         if (IS_FINISHING_EXAM) return;
+        if (!options.auto && getSubmitLockRemainingSec() > 0) {
+            const modal = document.getElementById('modal-submit');
+            if (modal) modal.classList.add('hidden');
+            updateSubmitLockUI();
+            return;
+        }
         IS_FINISHING_EXAM = true;
 
         clearInterval(STATE.timerInterval);
@@ -2004,7 +2091,8 @@
         STATE.timerInterval = setInterval(() => {
             STATE.timeRemaining--;
             saveSession();
-            if (STATE.timeRemaining <= 0) finishExam();
+            updateSubmitLockUI();
+            if (STATE.timeRemaining <= 0) finishExam({ auto: true });
             const h = Math.floor(Math.max(0, STATE.timeRemaining) / 3600);
             const m = Math.floor((Math.max(0, STATE.timeRemaining) % 3600) / 60);
             const s = Math.max(0, STATE.timeRemaining) % 60;
@@ -2065,7 +2153,7 @@
         if (STATE.warnings > CONFIG.maxWarnings) {
             disableProctoring();
             alert("Maximum security violations reached. Exam auto-submitted.");
-            finishExam();
+            finishExam({ auto: true });
         } else {
             document.getElementById('modal-warning').classList.remove('hidden');
         }

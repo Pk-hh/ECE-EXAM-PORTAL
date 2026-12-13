@@ -266,6 +266,9 @@
                             <button type="button" id="btn-admin-toggle-result" class="text-[10px] font-bold px-2.5 py-1 rounded-full border transition inline-flex items-center gap-1.5 bg-blue-500/15 text-blue-300 border-blue-500/30 hover:bg-blue-500/25" title="Click to toggle immediate result vs hidden result for students">
                                 <i class="fas fa-eye"></i> <span id="admin-paper-result-label">RESULT: IMMEDIATE</span>
                             </button>
+                            <button type="button" id="btn-admin-toggle-submit-lock" class="text-[10px] font-bold px-2.5 py-1 rounded-full border transition inline-flex items-center gap-1.5 bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700" title="Click to set how many minutes final submit is disabled at exam start (0 = anytime)">
+                                <i class="fas fa-lock-open"></i> <span id="admin-paper-submit-lock-label">SUBMIT LOCK: OFF</span>
+                            </button>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <button id="btn-admin-add-question" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">
@@ -562,6 +565,28 @@
                             </div>
                         </div>
                         <div id="admin-settings-result-list" class="space-y-2 pt-2 border-t border-slate-800/80 text-xs"></div>
+                    </div>
+
+                    <!-- Final Submit Lock Time (All Papers) -->
+                    <div class="admin-card p-5 space-y-3">
+                        <div class="flex items-center justify-between flex-wrap gap-3">
+                            <div>
+                                <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                    <i class="fas fa-hourglass-half text-amber-400"></i> Final Submit Lock Time
+                                </h3>
+                                <p class="text-xs text-slate-400 mt-0.5">Disable the student's final submit button for the first N minutes of an exam (0 = allow submission anytime).</p>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <input type="number" id="settings-submit-lock-all-mins" min="0" max="360" value="30" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono font-bold outline-none focus:border-amber-500" title="Lock duration in minutes">
+                                <button type="button" id="btn-submit-lock-apply-all" class="px-3 py-1.5 bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 rounded-lg text-xs font-bold transition">
+                                    <i class="fas fa-lock mr-1"></i> Lock All (mins)
+                                </button>
+                                <button type="button" id="btn-submit-lock-clear-all" class="px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-bold transition">
+                                    <i class="fas fa-lock-open mr-1"></i> Allow Anytime (All)
+                                </button>
+                            </div>
+                        </div>
+                        <div id="admin-settings-submit-lock-list" class="space-y-2 pt-2 border-t border-slate-800/80 text-xs"></div>
                     </div>
 
                     <!-- Admin Security PIN -->
@@ -1058,6 +1083,13 @@ Signals & Systems	MCQ	Section A	The Laplace transform of unit impulse function $
                             <option value="false">Do Not Show — Hide score &amp; breakdown from students (Admin only)</option>
                         </select>
                     </div>
+                    <div>
+                        <label class="block text-xs font-bold text-amber-400 uppercase flex items-center gap-1.5 mb-1.5">
+                            <i class="fas fa-hourglass-half"></i> Disable Final Submit For (Minutes)
+                        </label>
+                        <input type="number" id="pe-submit-lock-minutes" min="0" max="360" value="0" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-amber-300 outline-none focus:border-amber-500 font-mono font-bold" placeholder="0 (allow anytime)">
+                        <p class="text-[11px] text-slate-400 mt-1">Students cannot manually submit during the first N minutes (enter 0 to allow submit anytime).</p>
+                    </div>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2">
@@ -1093,8 +1125,8 @@ Signals & Systems	MCQ	Section A	The Laplace transform of unit impulse function $
 </div>
 
 <!-- Scripts -->
-<script src="scripts/firebase-config.js?v=20261214" defer></script>
-<script src="scripts/image-utils.js?v=20261214" defer></script>
-<script src="scripts/admin.js?v=20261214" defer></script>
+<script src="scripts/firebase-config.js?v=20261214b" defer></script>
+<script src="scripts/image-utils.js?v=20261214b" defer></script>
+<script src="scripts/admin.js?v=20261214b" defer></script>
 </body>
 </html>
